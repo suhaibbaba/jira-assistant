@@ -18,8 +18,10 @@
 #endif
 
 ; Keep in sync with AppInfo.appNameFull (lib/config/app_info.dart).
-#define AppName "Xngage - Jira Assistance"
-#define AppPublisher "Xngage"
+#define AppName "CodeSonix Desk"
+; The name up to 1.7.3, so an upgrade can remove its shortcuts.
+#define OldAppName "Xngage - Jira Assistance"
+#define AppPublisher "CodeSonix"
 #define AppExeName "triage.exe"
 
 [Setup]
@@ -38,7 +40,7 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
-OutputBaseFilename=Xngage-v{#AppVersion}-windows-setup
+OutputBaseFilename=CodeSonix-Desk-v{#AppVersion}-windows-setup
 SetupIconFile=..\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\{#AppExeName}
 Compression=lzma2
@@ -54,6 +56,10 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[InstallDelete]
+Type: files; Name: "{autoprograms}\{#OldAppName}.lnk"
+Type: files; Name: "{autodesktop}\{#OldAppName}.lnk"
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"

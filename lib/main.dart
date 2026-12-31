@@ -22,8 +22,53 @@ Future<void> main() async {
   );
 }
 
-class TriageApp extends StatelessWidget {
+class TriageApp extends StatefulWidget {
   const TriageApp({super.key});
+
+  @override
+  State<TriageApp> createState() => _TriageAppState();
+}
+
+class _TriageAppState extends State<TriageApp> with WidgetsBindingObserver {
+  late final AppState _app = context.read<AppState>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _app.addListener(_applyTheme);
+    AppColors.apply(_wanted);
+  }
+
+  @override
+  void dispose() {
+    _app.removeListener(_applyTheme);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Brightness get _wanted => switch (_app.settings.themeMode) {
+        'light' => Brightness.light,
+        'dark' => Brightness.dark,
+        _ => WidgetsBinding.instance.platformDispatcher.platformBrightness,
+      };
+
+  @override
+  void didChangePlatformBrightness() => _applyTheme();
+
+  /// AppColors is read directly, not through an inherited widget, so every
+  /// widget is told to rebuild. Their state (typed text, scroll) is kept.
+  void _applyTheme() {
+    if (!mounted || AppColors.brightness == _wanted) return;
+    AppColors.apply(_wanted);
+    void rebuild(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(rebuild);
+    }
+
+    setState(() {});
+    context.visitChildElements(rebuild);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +76,7 @@ class TriageApp extends StatelessWidget {
       title: AppInfo.appNameFull,
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
+      themeAnimationDuration: Duration.zero,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: const _Root(),

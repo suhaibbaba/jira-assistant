@@ -3,21 +3,35 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:http/http.dart' as http;
+
+import 'package:triage/models/board_status.dart';
 import 'package:triage/models/ticket.dart';
 import 'package:triage/models/settings.dart';
 import 'package:triage/models/attention_item.dart';
 import 'package:triage/models/time_log.dart';
+import 'package:triage/models/pull_request.dart';
+import 'package:triage/services/github_service.dart';
 import 'package:triage/services/jira_service.dart';
 import 'package:triage/services/storage_service.dart';
 import 'package:triage/services/update_service.dart';
 
-enum ViewScope { mine, team }
+enum ViewScope { mine, created, team }
+
+enum MainView { tickets, pullRequests }
 
 enum ConnState { unconfigured, ok, offline, authError }
 
 class AppState extends ChangeNotifier {
   final StorageService _storage = StorageService();
   final UpdateService _updates = UpdateService();
+  final GithubService _github;
+
+  final http.Client? _jiraClient;
+
+  AppState({GithubService? github, http.Client? jiraClient})
+      : _github = github ?? GithubService(),
+        _jiraClient = jiraClient;
 
   AppSettings settings = AppSettings();
   JiraCredentials? _creds;
@@ -29,6 +43,18 @@ class AppState extends ChangeNotifier {
 
   final AttentionStore attention = AttentionStore();
   final TimeTracker tracker = TimeTracker();
+
+  Map<String, List<BoardStatus>> _boardStatuses = {};
+  final Set<String> _boardsLoaded = {};
+  bool _syncAgain = false;
+
+  /// When I last opened a ticket or pull request; older comments are not new.
+  Map<String, DateTime> _seenActivity = {};
+
+  MainView view = MainView.tickets;
+  Map<String, String> _githubTokens = {};
+  Map<String, PullRequestResult> _pullRequests = {};
+  bool isSyncingPullRequests = false;
 
   ViewScope scope = ViewScope.mine;
   ConnState conn = ConnState.unconfigured;
@@ -55,6 +81,9 @@ class AppState extends ChangeNotifier {
     _manualOrder = await _storage.loadManualOrder();
     _seenKeys = await _storage.loadSeenKeys();
     _tickets = await _storage.loadCache();
+    _seenActivity = await _storage.loadSeenActivity();
+    _githubTokens = await _storage.loadGithubAccounts();
+    _boardStatuses = await _storage.loadBoardStatuses();
     await attention.load();
     await tracker.load();
 
@@ -128,7 +157,8 @@ class AppState extends ChangeNotifier {
 
   void _setCreds(JiraCredentials c) {
     _creds = c;
-    _jira = JiraService(c);
+    _jira = JiraService(c, client: _jiraClient);
+    _boardsLoaded.clear();
   }
 
   JiraCredentials? get creds => _creds;
@@ -145,6 +175,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> signOut() async {
     await _storage.clearToken();
+    await _storage.saveGithubAccounts({});
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
     settings = AppSettings();
@@ -154,6 +185,11 @@ class AppState extends ChangeNotifier {
     _tickets = [];
     _manualOrder = {};
     _seenKeys = {};
+    _seenActivity = {};
+    _githubTokens = {};
+    _pullRequests = {};
+    _boardStatuses = {};
+    view = MainView.tickets;
     conn = ConnState.unconfigured;
     statusMessage = null;
     lastSyncedAt = null;
@@ -174,17 +210,30 @@ class AppState extends ChangeNotifier {
   void restartPolling() => _startPolling();
 
   Future<void> sync() async {
-    if (_jira == null || isSyncing) return;
+    // ignore: unawaited_futures
+    syncPullRequests();
+    if (_jira == null) return;
+    if (isSyncing) {
+      // What is on its way may already be out of date; load once more after it.
+      _syncAgain = true;
+      return;
+    }
+    _syncAgain = false;
+    final syncedScope = scope;
     isSyncing = true;
     notifyListeners();
 
-    final jql = scope == ViewScope.mine
-        ? JiraService.myJql(settings.jql)
-        : JiraService.teamJql(settings.team);
+    final jql = switch (syncedScope) {
+      ViewScope.mine => JiraService.myJql(settings.jql),
+      ViewScope.created => JiraService.createdJql,
+      ViewScope.team => JiraService.teamJql(settings.team),
+    };
 
     final result = await _jira!.search(jql);
 
     isSyncing = false;
+    if (_jira == null) return;
+    if (scope != syncedScope || _syncAgain) return sync();
 
     if (result.ok) {
       _onSyncSuccess(result.tickets);
@@ -192,6 +241,190 @@ class AppState extends ChangeNotifier {
       _onSyncFailure(result);
     }
     notifyListeners();
+  }
+
+  /// Reads each project's board once per run; the last answer is kept.
+  Future<void> _loadBoardStatuses() async {
+    final jira = _jira;
+    if (jira == null) return;
+    final projects = _tickets
+        .map((t) => t.projectKey)
+        .where((k) => k.isNotEmpty && !_boardsLoaded.contains(k))
+        .toSet();
+    if (projects.isEmpty) return;
+    _boardsLoaded.addAll(projects);
+    await Future.wait(projects.map((key) async {
+      final statuses = await jira.boardStatuses(key);
+      if (_jira != jira) return;
+      if (statuses == null) {
+        _boardsLoaded.remove(key);
+      } else {
+        _boardStatuses[key] = statuses;
+      }
+    }));
+    if (_jira != jira) return;
+    notifyListeners();
+    await _storage.saveBoardStatuses(_boardStatuses);
+  }
+
+  /// The boards' statuses in board order, then any other status a loaded
+  /// ticket has, so no ticket is ever hidden without a way to show it.
+  List<BoardStatus> get statuses {
+    final projects = _tickets.map((t) => t.projectKey).toSet();
+    final boards = [
+      for (final p in projects)
+        if (_boardStatuses[p] case final list?) list,
+    ];
+    final byName = <String, BoardStatus>{};
+    for (final s in boards.expand((b) => b)) {
+      byName.putIfAbsent(s.name, () => s);
+    }
+    for (final t in _tickets) {
+      byName.putIfAbsent(
+          t.status, () => BoardStatus(t.status, t.statusCategory));
+    }
+    final all = byName.values.toList();
+    if (boards.length <= 1) return all;
+    // Several boards have no common column order; fall back to the stages.
+    const stages = ['new', 'indeterminate', '', 'done'];
+    return [
+      for (final stage in stages) ...all.where((s) => s.category == stage),
+    ];
+  }
+
+  Ticket? ticketByKey(String key) =>
+      _tickets.where((t) => t.key == key).firstOrNull;
+
+  /// The moves Jira allows for this ticket, in board order.
+  Future<List<StatusTransition>?> transitionsFor(Ticket t) async {
+    final list = await _jira?.transitions(t.key);
+    if (list == null) return null;
+    final order = [for (final s in statuses) s.name];
+    int rank(StatusTransition x) {
+      final i = order.indexOf(x.to.name);
+      return i < 0 ? order.length : i;
+    }
+
+    return list.where((x) => x.to.name != t.status).toList()
+      ..sort((a, b) => rank(a).compareTo(rank(b)));
+  }
+
+  /// Changes the status in Jira. Returns null when it worked, else the reason.
+  Future<String?> changeStatus(Ticket t, StatusTransition transition) async {
+    final jira = _jira;
+    if (jira == null) return 'not connected to Jira.';
+    final error = await jira.applyTransition(t.key, transition.id);
+    if (error != null || _jira != jira) return error;
+    _tickets = [
+      for (final x in _tickets)
+        x.key == t.key ? x.withStatus(transition.to) : x,
+    ];
+    notifyListeners();
+    await _storage.saveCache(_tickets);
+    // ignore: unawaited_futures
+    sync();
+    return null;
+  }
+
+  List<String> get githubLogins => _githubTokens.keys.toList();
+
+  /// Logins whose last refresh failed, with the reason.
+  Map<String, GithubError> get githubErrors => {
+        for (final e in _pullRequests.entries)
+          if (!e.value.ok) e.key: e.value.error,
+      };
+
+  bool get pullRequestsTruncated =>
+      _pullRequests.values.any((r) => r.truncated);
+
+  /// Checks the token by using it. Nothing is saved unless it works.
+  Future<GithubError> addGithubAccount(String token) async {
+    final result = await _github.fetch(token);
+    if (!result.ok) return result.error;
+    _githubTokens[result.login] = token;
+    _pullRequests[result.login] = result;
+    await _storage.saveGithubAccounts(_githubTokens);
+    notifyListeners();
+    return GithubError.none;
+  }
+
+  Future<void> removeGithubAccount(String login) async {
+    _githubTokens.remove(login);
+    _pullRequests.remove(login);
+    await _storage.saveGithubAccounts(_githubTokens);
+    notifyListeners();
+  }
+
+  Future<void> syncPullRequests() async {
+    if (_githubTokens.isEmpty || isSyncingPullRequests) return;
+    isSyncingPullRequests = true;
+    notifyListeners();
+    await Future.wait([
+      for (final MapEntry(key: login, value: token)
+          in {..._githubTokens}.entries)
+        _github.fetch(token).then((result) {
+          if (_githubTokens[login] != token) return;
+          // On failure keep showing what was loaded last.
+          _pullRequests[login] = result.ok
+              ? result
+              : PullRequestResult(
+                  login: login,
+                  pullRequests: _pullRequests[login]?.pullRequests ?? [],
+                  error: result.error,
+                );
+        }),
+    ]);
+    isSyncingPullRequests = false;
+    notifyListeners();
+  }
+
+  /// Every account's pull requests, most recently updated first.
+  List<PullRequest> get pullRequests {
+    final byId = <String, PullRequest>{};
+    for (final result in _pullRequests.values) {
+      for (final pr in result.pullRequests) {
+        final other = byId[pr.id];
+        if (other == null || pr.role.index < other.role.index) byId[pr.id] = pr;
+      }
+    }
+    final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+    return byId.values.toList()
+      ..sort((a, b) => (b.updatedAt ?? epoch).compareTo(a.updatedAt ?? epoch));
+  }
+
+  Set<PrFlag> flagsFor(PullRequest pr) => pr.flags(seenAt: seenAt(pr.id));
+
+  int get pullRequestsNeedingMe =>
+      pullRequests.where((pr) => flagsFor(pr).isNotEmpty).length;
+
+  List<PullRequest> pullRequestsFor(String ticketKey) =>
+      pullRequests.where((pr) => pr.ticketKeys.contains(ticketKey)).toList();
+
+  DateTime? seenAt(String id) => _seenActivity[id];
+
+  Future<void> markSeen(String id) async {
+    _seenActivity[id] = DateTime.now();
+    notifyListeners();
+    await _storage.saveSeenActivity(_seenActivity);
+  }
+
+  Future<void> openPullRequest(PullRequest pr) async {
+    await launchUrl(Uri.parse(pr.url), mode: LaunchMode.externalApplication);
+    await markSeen(pr.id);
+  }
+
+  void setView(MainView v) {
+    view = v;
+    notifyListeners();
+  }
+
+  /// GitHub repos seen in pull requests, as suggestions for Claude Code.
+  List<String> get knownRepos =>
+      pullRequests.map((pr) => pr.repo).toSet().toList()..sort();
+
+  Future<void> rememberClaudeTarget(String key, String target) async {
+    settings.claudeTargets[key] = target;
+    await _storage.saveSettings(settings);
   }
 
   void _onSyncSuccess(List<Ticket> fresh) {
@@ -219,6 +452,8 @@ class AppState extends ChangeNotifier {
     statusMessage = null;
     lastSyncedAt = DateTime.now();
 
+    // ignore: unawaited_futures
+    _loadBoardStatuses();
     // ignore: unawaited_futures
     _storage.saveCache(_tickets);
     // ignore: unawaited_futures
@@ -282,7 +517,7 @@ class AppState extends ChangeNotifier {
     for (final t in _visibleTickets) {
       final bucket = t.isEstimateRequest ? 'Needs Attention' : t.status;
       if (!t.isEstimateRequest &&
-          !settings.visibleStatuses.contains(t.status)) {
+          !settings.isStatusVisible(t.status, t.statusCategory)) {
         continue;
       }
       map.putIfAbsent(bucket, () => []).add(t);
@@ -298,10 +533,10 @@ class AppState extends ChangeNotifier {
   }
 
   List<Ticket> get agingTickets {
-    final rules = {for (final r in settings.agingRules) r.status: r};
     final result = _visibleTickets.where((t) {
-      final rule = rules[t.status];
-      if (rule == null || !rule.alertEnabled) return false;
+      final rule =
+          settings.agingRuleFor(BoardStatus(t.status, t.statusCategory));
+      if (!rule.alertEnabled) return false;
       final days = settings.agingUsesBusinessDays
           ? t.businessDaysInStatus
           : t.calendarDaysInStatus;
@@ -333,7 +568,7 @@ class AppState extends ChangeNotifier {
     }
     for (final t in _tickets) {
       if (t.projectKey.isEmpty || t.isEstimateRequest) continue;
-      if (!settings.visibleStatuses.contains(t.status)) continue;
+      if (!settings.isStatusVisible(t.status, t.statusCategory)) continue;
       if (scope == ViewScope.team) {
         final visibleEmails = settings.team
             .where((m) => m.visible)
@@ -350,7 +585,13 @@ class AppState extends ChangeNotifier {
     return map;
   }
 
-  int get newTicketCount => groupedByStatus['New']?.length ?? 0;
+  /// Tickets nobody has started that arrived since the last working day.
+  List<Ticket> get newTickets => _visibleTickets
+      .where((t) =>
+          !t.isEstimateRequest &&
+          (t.statusCategory == 'new' || t.status == 'New') &&
+          t.businessDaysInStatus <= 1)
+      .toList();
 
   void setScope(ViewScope s) {
     scope = s;
@@ -363,12 +604,22 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleStatusVisible(String status) {
-    if (settings.visibleStatuses.contains(status)) {
-      settings.visibleStatuses.remove(status);
-    } else {
-      settings.visibleStatuses.add(status);
-    }
+  void toggleStatusVisible(BoardStatus s) {
+    settings.statusVisible[s.name] =
+        !settings.isStatusVisible(s.name, s.category);
+    _storage.saveSettings(settings);
+    notifyListeners();
+  }
+
+  /// Turns the default rule for a status into a saved one that can be edited.
+  StatusAgingRule editableAgingRule(BoardStatus s) {
+    final rule = settings.agingRuleFor(s);
+    if (!settings.agingRules.contains(rule)) settings.agingRules.add(rule);
+    return rule;
+  }
+
+  void setThemeMode(String mode) {
+    settings.themeMode = mode;
     _storage.saveSettings(settings);
     notifyListeners();
   }
@@ -411,6 +662,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> openInBrowser(String key) async {
     if (_creds == null) return;
+    // ignore: unawaited_futures
+    markSeen(key);
     final url = Uri.parse(_creds!.browseUrl(key));
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);

@@ -1,10 +1,102 @@
 import 'package:intl/intl.dart';
+import 'package:triage/models/board_status.dart';
+
+class TicketComment {
+  final String author;
+  final bool isMine;
+  final DateTime createdAt;
+  final String text;
+
+  const TicketComment({
+    required this.author,
+    required this.isMine,
+    required this.createdAt,
+    required this.text,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'author': author,
+        'mine': isMine,
+        'at': createdAt.toIso8601String(),
+        'text': text,
+      };
+
+  factory TicketComment.fromJson(Map<String, dynamic> j) => TicketComment(
+        author: j['author'] ?? '',
+        isMine: j['mine'] ?? false,
+        createdAt: DateTime.parse(j['at']),
+        text: j['text'] ?? '',
+      );
+
+  /// Reads Jira's comment list, oldest first. Comments posted by apps
+  /// (automation, integrations) are left out.
+  static List<TicketComment> listFromJira(
+    List<dynamic> raw, {
+    String? myAccountId,
+    String? myEmail,
+  }) {
+    final result = <TicketComment>[];
+    for (final c in raw.whereType<Map<String, dynamic>>()) {
+      final author = c['author'] as Map<String, dynamic>? ?? {};
+      final at = DateTime.tryParse((c['created'] ?? '').toString());
+      if (at == null || author['accountType'] == 'app') continue;
+      final email = author['emailAddress']?.toString().toLowerCase();
+      result.add(TicketComment(
+        author: (author['displayName'] ?? '').toString(),
+        isMine: (myAccountId != null && author['accountId'] == myAccountId) ||
+            (email != null && email == myEmail?.toLowerCase()),
+        createdAt: at.toLocal(),
+        text: jiraText(c['body']),
+      ));
+    }
+    return result..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+  }
+}
+
+/// Plain text of a Jira rich-text (ADF) node.
+String jiraText(dynamic node) {
+  if (node == null) return '';
+  if (node is String) return node;
+  final buffer = StringBuffer();
+  void walk(dynamic n) {
+    if (n is Map) {
+      if (n['text'] is String) buffer.write(n['text']);
+      if (n['type'] == 'mention') buffer.write(n['attrs']?['text'] ?? '');
+      if (n['content'] is List) {
+        for (final c in n['content']) {
+          walk(c);
+        }
+        if (n['type'] == 'paragraph') buffer.write('\n');
+      }
+    } else if (n is List) {
+      for (final c in n) {
+        walk(c);
+      }
+    }
+  }
+
+  walk(node);
+  return buffer.toString().trim();
+}
+
+/// "5m", "3h", "2d", or a date once it is a week old.
+String shortAgo(DateTime? at) {
+  if (at == null) return '';
+  final diff = DateTime.now().difference(at);
+  if (diff.inMinutes < 60) return '${diff.inMinutes}m';
+  if (diff.inHours < 24) return '${diff.inHours}h';
+  if (diff.inDays < 7) return '${diff.inDays}d';
+  return DateFormat('MMM d').format(at);
+}
 
 class Ticket {
   final String key;
   final String summary;
   final String description;
   final String status;
+
+  /// Jira's category for [status]: "new", "indeterminate" or "done".
+  final String statusCategory;
   final String priority;
   final String issueType;
   final String projectKey;
@@ -13,6 +105,7 @@ class Ticket {
   final String? assigneeEmail;
   final DateTime? updated;
   final DateTime? statusChangedAt;
+  final List<TicketComment> comments;
 
   final bool isEstimateRequest;
   int manualOrder;
@@ -22,6 +115,7 @@ class Ticket {
     required this.summary,
     required this.description,
     required this.status,
+    this.statusCategory = '',
     required this.priority,
     required this.issueType,
     required this.projectKey,
@@ -30,35 +124,17 @@ class Ticket {
     this.assigneeEmail,
     this.updated,
     this.statusChangedAt,
+    this.comments = const [],
     this.isEstimateRequest = false,
     this.manualOrder = 0,
   });
 
-  factory Ticket.fromJson(Map<String, dynamic> json, {bool isEstimateRequest = false}) {
-    final fields = (json['fields'] ?? {}) as Map<String, dynamic>;
-
-    String text(dynamic node) {
-      if (node == null) return '';
-      if (node is String) return node;
-      final buffer = StringBuffer();
-      void walk(dynamic n) {
-        if (n is Map) {
-          if (n['text'] is String) buffer.write(n['text']);
-          if (n['content'] is List) {
-            for (final c in n['content']) {
-              walk(c);
-            }
-            if (n['type'] == 'paragraph') buffer.write('\n');
-          }
-        } else if (n is List) {
-          for (final c in n) {
-            walk(c);
-          }
-        }
-      }
-      walk(node);
-      return buffer.toString().trim();
-    }
+  factory Ticket.fromJson(
+    Map<String, dynamic> json, {
+    bool isEstimateRequest = false,
+    List<TicketComment> comments = const [],
+  }) {
+    final fields = (json['fields'] ?? <String, dynamic>{}) as Map<String, dynamic>;
 
     DateTime? parse(dynamic s) =>
         (s is String && s.isNotEmpty) ? DateTime.tryParse(s)?.toLocal() : null;
@@ -66,14 +142,16 @@ class Ticket {
     final statusChanged =
         parse(fields['statuscategorychangedate']) ?? parse(fields['updated']);
 
-    final project = (fields['project'] ?? {}) as Map<String, dynamic>;
+    final project = (fields['project'] ?? <String, dynamic>{}) as Map<String, dynamic>;
     final assignee = fields['assignee'] as Map<String, dynamic>?;
 
     return Ticket(
       key: json['key'] ?? '',
       summary: fields['summary'] ?? '(no summary)',
-      description: text(fields['description']),
+      description: jiraText(fields['description']),
       status: (fields['status']?['name'] ?? 'Unknown').toString(),
+      statusCategory:
+          (fields['status']?['statusCategory']?['key'] ?? '').toString(),
       priority: (fields['priority']?['name'] ?? 'None').toString(),
       issueType: (fields['issuetype']?['name'] ?? '').toString(),
       projectKey: (project['key'] ?? '').toString(),
@@ -82,8 +160,41 @@ class Ticket {
       assigneeEmail: assignee?['emailAddress']?.toString(),
       updated: parse(fields['updated']),
       statusChangedAt: statusChanged,
+      comments: comments,
       isEstimateRequest: isEstimateRequest,
     );
+  }
+
+  Ticket withStatus(BoardStatus to) => Ticket(
+        key: key,
+        summary: summary,
+        description: description,
+        status: to.name,
+        statusCategory: to.category,
+        priority: priority,
+        issueType: issueType,
+        projectKey: projectKey,
+        projectName: projectName,
+        assigneeName: assigneeName,
+        assigneeEmail: assigneeEmail,
+        updated: DateTime.now(),
+        statusChangedAt: DateTime.now(),
+        comments: comments,
+        isEstimateRequest: isEstimateRequest,
+        manualOrder: manualOrder,
+      );
+
+  /// Comments from others after my last one and after [seenAt].
+  List<TicketComment> newComments(DateTime? seenAt) {
+    final result = <TicketComment>[];
+    for (final c in comments) {
+      if (c.isMine) {
+        result.clear();
+      } else if (seenAt == null || c.createdAt.isAfter(seenAt)) {
+        result.add(c);
+      }
+    }
+    return result;
   }
 
   static const _priorityRank = {
@@ -123,14 +234,7 @@ class Ticket {
     return '${t.inMinutes}m';
   }
 
-  String get updatedLabel {
-    if (updated == null) return '';
-    final diff = DateTime.now().difference(updated!);
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m';
-    if (diff.inHours < 24) return '${diff.inHours}h';
-    if (diff.inDays < 7) return '${diff.inDays}d';
-    return DateFormat('MMM d').format(updated!);
-  }
+  String get updatedLabel => shortAgo(updated);
 
   String get assigneeInitials {
     final name = assigneeName;

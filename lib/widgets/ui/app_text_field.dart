@@ -5,17 +5,19 @@ InputDecoration appInputDecoration({String? label, String? hint}) {
   return InputDecoration(
     labelText: label,
     hintText: hint,
-    labelStyle: const TextStyle(fontSize: 12, color: AppColors.text2),
-    hintStyle: const TextStyle(fontSize: 12, color: AppColors.text3),
+    labelStyle: TextStyle(fontSize: 12, color: AppColors.text2),
+    hintStyle: TextStyle(fontSize: 12, color: AppColors.text3),
     isDense: true,
+    filled: true,
+    fillColor: AppColors.fieldFill,
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-    enabledBorder: const OutlineInputBorder(
+    enabledBorder: OutlineInputBorder(
       borderRadius: AppRadius.br8,
       borderSide: BorderSide(color: AppColors.fieldBorder, width: 1.5),
     ),
-    focusedBorder: const OutlineInputBorder(
+    focusedBorder: OutlineInputBorder(
       borderRadius: AppRadius.br8,
-      borderSide: BorderSide(color: AppColors.accent, width: 1.5),
+      borderSide: BorderSide(color: AppColors.accent, width: 2),
     ),
     border: const OutlineInputBorder(borderRadius: AppRadius.br8),
   );
@@ -67,10 +69,10 @@ class AppTextField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label!,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppColors.fieldLabel)),
+                color: AppColors.textBody)),
         const SizedBox(height: 4),
         field,
       ],

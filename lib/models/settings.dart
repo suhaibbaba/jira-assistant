@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:triage/models/board_status.dart';
 
 class JiraCredentials {
   final String domain;
@@ -61,7 +62,16 @@ class AppSettings {
   List<StatusAgingRule> agingRules;
   List<TeamMember> team;
   Set<String> hiddenProjectKeys;
-  Set<String> visibleStatuses;
+
+  /// Statuses switched on or off by hand; see [isStatusVisible].
+  Map<String, bool> statusVisible;
+
+  /// "system", "light" or "dark".
+  String themeMode;
+
+  /// Where to open Claude Code: Jira project key or GitHub repo → a GitHub
+  /// "owner/name" or a folder path.
+  Map<String, String> claudeTargets;
 
   AppSettings({
     this.domain = '',
@@ -75,12 +85,34 @@ class AppSettings {
     List<StatusAgingRule>? agingRules,
     List<TeamMember>? team,
     Set<String>? hiddenProjectKeys,
-    Set<String>? visibleStatuses,
+    this.themeMode = 'system',
+    Map<String, bool>? statusVisible,
+    Map<String, String>? claudeTargets,
   })  : agingRules = agingRules ?? _defaultAgingRules(),
         team = team ?? [],
         hiddenProjectKeys = hiddenProjectKeys ?? {},
-        visibleStatuses = visibleStatuses ??
-            {'New', 'Blocked', 'Need Clarification', 'In Progress', 'Review'};
+        claudeTargets = claudeTargets ?? {},
+        statusVisible = statusVisible ?? {};
+
+  /// Everything shows unless switched off, except finished work.
+  bool isStatusVisible(String status, String category) =>
+      statusVisible[status] ?? category != 'done';
+
+  /// The alert rule for [status]. Without one, work nobody has started alerts
+  /// after a day and the rest does not.
+  StatusAgingRule agingRuleFor(BoardStatus status) =>
+      agingRules.where((r) => r.status == status.name).firstOrNull ??
+      StatusAgingRule(
+        status: status.name,
+        alertEnabled: status.category == 'new',
+        thresholdDays: status.category == 'new' ? 1 : 2,
+      );
+
+  /// Versions up to 1.7.3 stored a list of the visible ones out of five names.
+  static Map<String, bool> _fromVisibleList(List<dynamic> visible) => {
+        for (final r in _defaultAgingRules())
+          if (!visible.contains(r.status)) r.status: false,
+      };
 
   static List<StatusAgingRule> _defaultAgingRules() => [
         StatusAgingRule(status: 'New', alertEnabled: true, thresholdDays: 1),
@@ -102,7 +134,9 @@ class AppSettings {
         'aging': agingRules.map((r) => r.toJson()).toList(),
         'team': team.map((m) => m.toJson()).toList(),
         'hidden': hiddenProjectKeys.toList(),
-        'statuses': visibleStatuses.toList(),
+        'statusVisible': statusVisible,
+        'theme': themeMode,
+        'claudeTargets': claudeTargets,
       });
 
   factory AppSettings.fromRawJson(String raw) {
@@ -122,9 +156,10 @@ class AppSettings {
           _defaultAgingRules(),
       team: (j['team'] as List?)?.map((e) => TeamMember.fromJson(e)).toList() ?? [],
       hiddenProjectKeys: ((j['hidden'] as List?)?.cast<String>() ?? []).toSet(),
-      visibleStatuses: ((j['statuses'] as List?)?.cast<String>() ??
-              ['New', 'Blocked', 'Need Clarification', 'In Progress', 'Review'])
-          .toSet(),
+      statusVisible: (j['statusVisible'] as Map?)?.cast<String, bool>() ??
+          (j['statuses'] is List ? _fromVisibleList(j['statuses']) : {}),
+      themeMode: j['theme'] ?? 'system',
+      claudeTargets: (j['claudeTargets'] as Map?)?.cast<String, String>() ?? {},
     );
   }
 }

@@ -77,8 +77,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,9 +85,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
     delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
   ];
 
   /// A list of this localizations delegate's supported locales.
@@ -259,7 +256,7 @@ abstract class AppLocalizations {
   /// No description provided for @boardDragToReorder.
   ///
   /// In en, this message translates to:
-  /// **'⇅ drag to reorder'**
+  /// **'Drag to reorder'**
   String get boardDragToReorder;
 
   /// No description provided for @statusNeedsAttention.
@@ -271,7 +268,7 @@ abstract class AppLocalizations {
   /// No description provided for @connectSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Read-only · your Jira stays untouched'**
+  /// **'Sign in with your Jira account'**
   String get connectSubtitle;
 
   /// No description provided for @connectErrorBanner.
@@ -403,7 +400,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsSectionAging.
   ///
   /// In en, this message translates to:
-  /// **'Aging alerts — per status'**
+  /// **'Aging alerts per status'**
   String get settingsSectionAging;
 
   /// No description provided for @settingsSectionTeam.
@@ -421,14 +418,8 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAgingNewHint.
   ///
   /// In en, this message translates to:
-  /// **'Untriaged — most urgent'**
+  /// **'Nobody has started these yet'**
   String get settingsAgingNewHint;
-
-  /// No description provided for @settingsAgingInProgressHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Usually off — being worked'**
-  String get settingsAgingInProgressHint;
 
   /// No description provided for @settingsDaysShort.
   ///
@@ -499,7 +490,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAddMember.
   ///
   /// In en, this message translates to:
-  /// **'+ Add'**
+  /// **'Add'**
   String get settingsAddMember;
 
   /// No description provided for @settingsDisconnect.
@@ -511,7 +502,7 @@ abstract class AppLocalizations {
   /// No description provided for @timeTitle.
   ///
   /// In en, this message translates to:
-  /// **'⏱️ Time Tracking'**
+  /// **'Time tracking'**
   String get timeTitle;
 
   /// No description provided for @timeExport.
@@ -667,7 +658,7 @@ abstract class AppLocalizations {
   /// No description provided for @digestTitle.
   ///
   /// In en, this message translates to:
-  /// **'☀️ Good morning'**
+  /// **'Good morning'**
   String get digestTitle;
 
   /// No description provided for @digestDateSeparator.
@@ -703,19 +694,19 @@ abstract class AppLocalizations {
   /// No description provided for @digestFooter.
   ///
   /// In en, this message translates to:
-  /// **'In Progress & Review never age — they’re being worked'**
+  /// **'Change which statuses age in Settings.'**
   String get digestFooter;
 
   /// No description provided for @sidebarScopeLabel.
   ///
   /// In en, this message translates to:
-  /// **'My / Team'**
+  /// **'Show tickets'**
   String get sidebarScopeLabel;
 
   /// No description provided for @sidebarMyTickets.
   ///
   /// In en, this message translates to:
-  /// **'My tickets'**
+  /// **'Mine'**
   String get sidebarMyTickets;
 
   /// No description provided for @sidebarTeam.
@@ -745,31 +736,31 @@ abstract class AppLocalizations {
   /// No description provided for @cardAgePill.
   ///
   /// In en, this message translates to:
-  /// **'⏳ {age} in {status}'**
+  /// **'{age} in {status}'**
   String cardAgePill(String age, String status);
 
   /// No description provided for @cardProjectOnly.
   ///
   /// In en, this message translates to:
-  /// **'📁 {project}'**
+  /// **'{project}'**
   String cardProjectOnly(String project);
 
   /// No description provided for @cardProjectWithType.
   ///
   /// In en, this message translates to:
-  /// **'📁 {project} · {type}'**
+  /// **'{project} · {type}'**
   String cardProjectWithType(String project, String type);
 
   /// No description provided for @cardAttentionFrom.
   ///
   /// In en, this message translates to:
-  /// **'👤 from {sender} · sent {ago}'**
+  /// **'From {sender}, {ago}'**
   String cardAttentionFrom(String sender, String ago);
 
   /// No description provided for @cardMarkDone.
   ///
   /// In en, this message translates to:
-  /// **'✓ Done'**
+  /// **'Done'**
   String get cardMarkDone;
 
   /// No description provided for @detailUnassigned.
@@ -811,13 +802,13 @@ abstract class AppLocalizations {
   /// No description provided for @detailProjectValue.
   ///
   /// In en, this message translates to:
-  /// **'📁 {project}'**
+  /// **'{project}'**
   String detailProjectValue(String project);
 
   /// No description provided for @detailTypeValue.
   ///
   /// In en, this message translates to:
-  /// **'🐞 {type}'**
+  /// **'{type}'**
   String detailTypeValue(String type);
 
   /// No description provided for @detailOpenInJira.
@@ -855,6 +846,414 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dismiss this version'**
   String get updateDismissTooltip;
+
+  /// No description provided for @mainTickets.
+  ///
+  /// In en, this message translates to:
+  /// **'Tickets'**
+  String get mainTickets;
+
+  /// No description provided for @mainPullRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull requests'**
+  String get mainPullRequests;
+
+  /// No description provided for @mainPullRequestsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull requests · {count}'**
+  String mainPullRequestsCount(int count);
+
+  /// No description provided for @sidebarCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get sidebarCreated;
+
+  /// No description provided for @prSectionReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your review'**
+  String get prSectionReview;
+
+  /// No description provided for @prSectionMineAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours — needs you'**
+  String get prSectionMineAction;
+
+  /// No description provided for @prSectionReviewedAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewed by you — something new'**
+  String get prSectionReviewedAction;
+
+  /// No description provided for @prSectionMineWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours — waiting on others'**
+  String get prSectionMineWaiting;
+
+  /// No description provided for @prSectionReviewedQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewed by you — nothing new'**
+  String get prSectionReviewedQuiet;
+
+  /// No description provided for @prFlagReviewRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Review requested'**
+  String get prFlagReviewRequested;
+
+  /// No description provided for @prFlagChangesRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes requested'**
+  String get prFlagChangesRequested;
+
+  /// No description provided for @prFlagOpenThreads.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 open thread} other{{count} open threads}}'**
+  String prFlagOpenThreads(int count);
+
+  /// No description provided for @prFlagNewComments.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 new comment} other{{count} new comments}}'**
+  String prFlagNewComments(int count);
+
+  /// No description provided for @prFlagChecksFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks failing'**
+  String get prFlagChecksFailing;
+
+  /// No description provided for @prFlagConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge conflicts'**
+  String get prFlagConflicts;
+
+  /// No description provided for @prFlagUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'New commits since your review'**
+  String get prFlagUpdated;
+
+  /// No description provided for @prFlagReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved — ready to merge'**
+  String get prFlagReady;
+
+  /// No description provided for @prStateDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get prStateDraft;
+
+  /// No description provided for @prStateChecksRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks running'**
+  String get prStateChecksRunning;
+
+  /// No description provided for @prStateWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for review'**
+  String get prStateWaiting;
+
+  /// No description provided for @prStateApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get prStateApproved;
+
+  /// No description provided for @prMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{author} · {branch} → {base}'**
+  String prMeta(String author, String branch, String base);
+
+  /// No description provided for @prSize.
+  ///
+  /// In en, this message translates to:
+  /// **'+{additions} −{deletions} · {files, plural, =1{1 file} other{{files} files}}'**
+  String prSize(int additions, int deletions, int files);
+
+  /// No description provided for @prEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No open pull requests are waiting for you, and you have none open.'**
+  String get prEmpty;
+
+  /// No description provided for @prConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'See your pull requests here'**
+  String get prConnectTitle;
+
+  /// No description provided for @prConnectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect GitHub to see the pull requests you opened, the ones waiting for your review, and new comments.'**
+  String get prConnectBody;
+
+  /// No description provided for @prConnectButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect GitHub'**
+  String get prConnectButton;
+
+  /// No description provided for @prTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the 50 most recently updated pull requests of each kind are shown.'**
+  String get prTruncated;
+
+  /// No description provided for @prErrorAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub no longer accepts the token for {login}. Remove the account in Settings and add it again.'**
+  String prErrorAuth(String login);
+
+  /// No description provided for @prErrorOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh the pull requests of {login}. Showing the last ones loaded.'**
+  String prErrorOther(String login);
+
+  /// No description provided for @commentPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'{author}, {ago}: {text}'**
+  String commentPreview(String author, String ago, String text);
+
+  /// No description provided for @cardNewComments.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 new comment} other{{count} new comments}}'**
+  String cardNewComments(int count);
+
+  /// No description provided for @detailComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest comments'**
+  String get detailComments;
+
+  /// No description provided for @detailPullRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull requests'**
+  String get detailPullRequests;
+
+  /// No description provided for @claudeAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask Claude'**
+  String get claudeAsk;
+
+  /// No description provided for @claudeDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask Claude about {subject}'**
+  String claudeDialogTitle(String subject);
+
+  /// No description provided for @claudeTaskTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test it'**
+  String get claudeTaskTest;
+
+  /// No description provided for @claudeTaskReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review it'**
+  String get claudeTaskReview;
+
+  /// No description provided for @claudeTaskFixComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix comments'**
+  String get claudeTaskFixComments;
+
+  /// No description provided for @claudeTaskImplement.
+  ///
+  /// In en, this message translates to:
+  /// **'Work on it'**
+  String get claudeTaskImplement;
+
+  /// No description provided for @claudeTaskExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain & estimate'**
+  String get claudeTaskExplain;
+
+  /// No description provided for @claudeTargetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get claudeTargetLabel;
+
+  /// No description provided for @claudeTargetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'owner/name on GitHub, or a full folder path'**
+  String get claudeTargetHint;
+
+  /// No description provided for @claudePromptLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What Claude will be asked'**
+  String get claudePromptLabel;
+
+  /// No description provided for @claudeDialogHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens Claude Code in a terminal inside the project, with this text typed in. Nothing runs until you press Enter there.'**
+  String get claudeDialogHint;
+
+  /// No description provided for @claudeOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Claude'**
+  String get claudeOpen;
+
+  /// No description provided for @claudeErrTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the project as owner/name, or a full folder path.'**
+  String get claudeErrTarget;
+
+  /// No description provided for @claudeErrNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Claude Code. Start “claude” in a terminal once, send any message, then try again.'**
+  String get claudeErrNotInstalled;
+
+  /// No description provided for @settingsSectionGithub.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub — pull requests'**
+  String get settingsSectionGithub;
+
+  /// No description provided for @settingsGithubTokenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a GitHub token (one per account)'**
+  String get settingsGithubTokenHint;
+
+  /// No description provided for @settingsGithubConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get settingsGithubConnect;
+
+  /// No description provided for @settingsGithubGetToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a token ↗'**
+  String get settingsGithubGetToken;
+
+  /// No description provided for @settingsGithubHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A classic token needs the “repo” scope. The app only reads from GitHub.'**
+  String get settingsGithubHelp;
+
+  /// No description provided for @settingsGithubErrAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub did not accept this token.'**
+  String get settingsGithubErrAuth;
+
+  /// No description provided for @settingsGithubErrOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach GitHub. Try again.'**
+  String get settingsGithubErrOther;
+
+  /// No description provided for @themeUseDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Use dark mode'**
+  String get themeUseDark;
+
+  /// No description provided for @themeUseLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Use light mode'**
+  String get themeUseLight;
+
+  /// No description provided for @settingsSectionAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsSectionAppearance;
+
+  /// No description provided for @settingsTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsTheme;
+
+  /// No description provided for @settingsThemeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get settingsThemeSystem;
+
+  /// No description provided for @settingsThemeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get settingsThemeLight;
+
+  /// No description provided for @settingsThemeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get settingsThemeDark;
+
+  /// No description provided for @statusChangeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Change status in Jira'**
+  String get statusChangeTooltip;
+
+  /// No description provided for @statusLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the statuses from Jira. Check your connection and try again.'**
+  String get statusLoadFailed;
+
+  /// No description provided for @statusNoMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Jira allows no status change for {ticket} right now.'**
+  String statusNoMoves(String ticket);
+
+  /// No description provided for @statusNeedsJira.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving to {status} needs more details. Opening the ticket in Jira.'**
+  String statusNeedsJira(String status);
+
+  /// No description provided for @statusChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{ticket} moved to {status}'**
+  String statusChanged(String ticket, String status);
+
+  /// No description provided for @statusChangeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not move {ticket}: {reason}'**
+  String statusChangeFailed(String ticket, String reason);
 }
 
 class _AppLocalizationsDelegate

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:triage/l10n/gen/app_localizations.dart';
 import 'package:triage/state/app_state.dart';
+import 'package:triage/models/board_status.dart';
 import 'package:triage/models/settings.dart';
 import 'package:triage/theme/app_theme.dart';
 import 'package:triage/widgets/ui/ui.dart';
@@ -14,111 +15,117 @@ class Sidebar extends StatelessWidget {
     final app = context.watch<AppState>();
     final l10n = AppLocalizations.of(context);
 
-    return Container(
-      width: 210,
-      decoration: const BoxDecoration(
-        color: AppColors.bgSidebar,
-        border: Border(right: BorderSide(color: AppColors.separator, width: 0.5)),
-      ),
-      child: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-        children: [
-          _label(l10n.sidebarScopeLabel),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: AppSegmentedControl(
-              expanded: true,
-              options: [l10n.sidebarMyTickets, l10n.sidebarTeam],
-              selectedIndex: app.scope == ViewScope.mine ? 0 : 1,
-              onSelect: (i) =>
-                  app.setScope(i == 0 ? ViewScope.mine : ViewScope.team),
+    return Material(
+      color: AppColors.bgSidebar,
+      shape: Border(right: BorderSide(color: AppColors.separator)),
+      child: SizedBox(
+        width: 220,
+        child: ListView(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+          children: [
+            _label(l10n.sidebarScopeLabel),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: AppSegmentedControl(
+                expanded: true,
+                options: [
+                  l10n.sidebarMyTickets,
+                  l10n.sidebarCreated,
+                  l10n.sidebarTeam
+                ],
+                selectedIndex: app.scope.index,
+                onSelect: (i) => app.setScope(ViewScope.values[i]),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          if (app.scope == ViewScope.team) ...[
-            _label(l10n.sidebarTeammates),
-            ...app.settings.team.map((m) => _personRow(context, app, m)),
+            const SizedBox(height: 8),
+            if (app.scope == ViewScope.team) ...[
+              _label(l10n.sidebarTeammates),
+              ...app.settings.team.map((m) => _personRow(app, m)),
+              const _Divider(),
+            ],
+            _label(l10n.sidebarShowStatuses),
+            for (final s in app.statuses) _statusRow(app, s),
             const _Divider(),
+            _label(l10n.sidebarProjects),
+            ...app.projectsWithCounts.entries.map(
+                (e) => _projectRow(app, e.key, e.value.name, e.value.count)),
           ],
-          _label(l10n.sidebarShowStatuses),
-          ...AppColors.status.keys
-              .where((s) => s != 'Needs Attention')
-              .map((s) => _statusRow(context, app, s)),
-          const _Divider(),
-          _label(l10n.sidebarProjects),
-          ...app.projectsWithCounts.entries.map((e) =>
-              _projectRow(context, app, e.key, e.value.name, e.value.count)),
-        ],
+        ),
       ),
     );
   }
 
   Widget _label(String s) => Padding(
-        padding: const EdgeInsets.fromLTRB(8, 6, 8, 3),
-        child: Text(s.toUpperCase(), style: AppTypography.overlineSmall),
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+        child: Text(s, style: AppTypography.overline),
       );
 
-  Widget _statusRow(BuildContext context, AppState app, String status) {
-    final on = app.settings.visibleStatuses.contains(status);
-    final count = app.statusCounts[status] ?? 0;
+  Widget _statusRow(AppState app, BoardStatus s) {
+    final on = app.settings.isStatusVisible(s.name, s.category);
     return _row(
-      onTap: () => app.toggleStatusVisible(status),
-      active: on,
-      leading: _checkbox(on),
-      dotColor: AppColors.statusColor(status),
-      label: status,
-      count: count,
+      onTap: () => app.toggleStatusVisible(s),
+      leading: SizedBox(
+        width: 18,
+        height: 18,
+        child: OverflowBox(
+          maxWidth: 32,
+          maxHeight: 32,
+          child: Checkbox(
+            value: on,
+            onChanged: (_) => app.toggleStatusVisible(s),
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
+          ),
+        ),
+      ),
+      dotColor: AppColors.statusColor(s.name, s.category),
+      label: s.name,
+      count: app.statusCounts[s.name] ?? 0,
     );
   }
 
-  Widget _projectRow(BuildContext context, AppState app, String key, String name,
-      int count) {
+  Widget _projectRow(AppState app, String key, String name, int count) {
     final hidden = app.settings.hiddenProjectKeys.contains(key);
     return Opacity(
       opacity: hidden ? 0.5 : 1,
       child: _row(
         onTap: () => app.toggleProjectHidden(key),
-        active: false,
         dotColor: AppColors.avatarColor(key),
         label: name.isEmpty ? key : name,
         count: count,
-        trailing: AppToggle(value: !hidden),
+        trailing: AppToggle(
+            value: !hidden, onChanged: (_) => app.toggleProjectHidden(key)),
       ),
     );
   }
 
-  Widget _personRow(BuildContext context, AppState app, TeamMember member) {
+  Widget _personRow(AppState app, TeamMember member) {
     return Opacity(
       opacity: member.visible ? 1 : 0.5,
       child: _row(
         onTap: () => app.toggleTeamMemberVisible(member),
-        active: member.visible,
         leading: _avatar(member.name),
         label: member.name,
-        trailing: AppToggle(value: member.visible),
+        trailing: AppToggle(
+            value: member.visible,
+            onChanged: (_) => app.toggleTeamMemberVisible(member)),
       ),
     );
   }
 
   Widget _row({
     required VoidCallback onTap,
-    required bool active,
     Widget? leading,
     Color? dotColor,
     required String label,
     int? count,
     Widget? trailing,
   }) {
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 1),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-        decoration: BoxDecoration(
-          color: active ? AppColors.accentSoft : Colors.transparent,
-          borderRadius: AppRadius.br6,
-        ),
+      borderRadius: AppRadius.br6,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Row(
           children: [
             if (leading != null) ...[leading, const SizedBox(width: 8)],
@@ -134,14 +141,14 @@ class Sidebar extends StatelessWidget {
               child: Text(label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: AppColors.text)),
+                  style: TextStyle(fontSize: 13, color: AppColors.text)),
             ),
             if (count != null)
               Padding(
                 padding: const EdgeInsets.only(left: 6, right: 4),
                 child: Text('$count',
-                    style: const TextStyle(
-                        fontSize: 10,
+                    style: TextStyle(
+                        fontSize: 11,
                         fontWeight: FontWeight.w500,
                         color: AppColors.text3)),
               ),
@@ -151,20 +158,6 @@ class Sidebar extends StatelessWidget {
       ),
     );
   }
-
-  Widget _checkbox(bool on) => Container(
-        width: 15,
-        height: 15,
-        decoration: BoxDecoration(
-          color: on ? AppColors.accent : Colors.transparent,
-          borderRadius: AppRadius.br4,
-          border: Border.all(
-              color: on ? AppColors.accent : AppColors.text3, width: 1.5),
-        ),
-        child: on
-            ? const Icon(Icons.check, size: 10, color: Colors.white)
-            : null,
-      );
 
   Widget _avatar(String name) => Container(
         width: 18,

@@ -86,7 +86,7 @@ class UpdateService {
           .send(http.Request('GET', Uri.parse(info.assetUrl!)))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode != 200) return null;
-      final dir = await Directory.systemTemp.createTemp('xngage-update-');
+      final dir = await Directory.systemTemp.createTemp('codesonix-desk-update-');
       final file =
           File('${dir.path}${Platform.pathSeparator}${info.assetName}');
       await res.stream.pipe(file.openWrite());

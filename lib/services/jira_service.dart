@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:triage/models/board_status.dart';
 import 'package:triage/models/ticket.dart';
 import 'package:triage/models/settings.dart';
 
@@ -17,10 +18,14 @@ class SyncResult {
 
 class JiraService {
   final JiraCredentials creds;
-  JiraService(this.creds);
+  final http.Client _client;
+  JiraService(this.creds, {http.Client? client})
+      : _client = client ?? http.Client();
 
   static const _fields =
-      'summary,priority,status,assignee,project,created,updated,issuetype,description,statuscategorychangedate';
+      'summary,priority,status,assignee,project,created,updated,issuetype,description,statuscategorychangedate,comment';
+
+  String? _accountId;
 
   Map<String, String> get _headers {
     final basic = base64Encode(utf8.encode('${creds.email}:${creds.token}'));
@@ -28,6 +33,47 @@ class JiraService {
       'Authorization': 'Basic $basic',
       'Accept': 'application/json',
     };
+  }
+
+  /// My Jira account id, used to tell my comments from other people's.
+  Future<void> _loadAccountId() async {
+    if (_accountId != null) return;
+    try {
+      final res = await _client.get(Uri.https(creds.cleanDomain, '/rest/api/3/myself'),
+              headers: _headers)
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode == 200) {
+        _accountId = (jsonDecode(res.body) as Map)['accountId']?.toString();
+      }
+    } catch (_) {}
+  }
+
+  Future<Ticket> _toTicket(Map<String, dynamic> issue,
+      {bool asEstimate = false}) async {
+    final field = issue['fields']?['comment'];
+    var raw = field is Map ? field['comments'] as List? ?? [] : [];
+    // Jira includes only one page of comments; long threads need the newest.
+    if (field is Map && (field['total'] ?? 0) > raw.length) {
+      raw = await _latestComments(issue['key'].toString()) ?? raw;
+    }
+    return Ticket.fromJson(issue,
+        isEstimateRequest: asEstimate,
+        comments: TicketComment.listFromJira(raw,
+            myAccountId: _accountId, myEmail: creds.email));
+  }
+
+  Future<List<dynamic>?> _latestComments(String key) async {
+    try {
+      final res = await _client.get(
+              Uri.https(creds.cleanDomain, '/rest/api/3/issue/$key/comment',
+                  {'orderBy': '-created', 'maxResults': '20'}),
+              headers: _headers)
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode == 200) {
+        return (jsonDecode(res.body) as Map)['comments'] as List?;
+      }
+    } catch (_) {}
+    return null;
   }
 
   Future<SyncResult> search(String jql, {int maxResults = 100}) async {
@@ -46,16 +92,16 @@ class JiraService {
     debugPrint('[Jira] GET $uri');
 
     try {
+      await _loadAccountId();
       final res =
-          await http.get(uri, headers: _headers).timeout(const Duration(seconds: 20));
+          await _client.get(uri, headers: _headers).timeout(const Duration(seconds: 20));
 
       debugPrint('[Jira] status ${res.statusCode}');
 
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
-        final issues = (data['issues'] as List? ?? [])
-            .map((e) => Ticket.fromJson(e as Map<String, dynamic>))
-            .toList();
+        final issues = await Future.wait((data['issues'] as List? ?? [])
+            .map((e) => _toTicket(e as Map<String, dynamic>)));
         return SyncResult(issues);
       }
       if (res.statusCode == 401) {
@@ -85,20 +131,109 @@ class JiraService {
     final uri =
         Uri.https(creds.cleanDomain, '/rest/api/3/issue/$key', {'fields': _fields});
     try {
+      await _loadAccountId();
       final res =
-          await http.get(uri, headers: _headers).timeout(const Duration(seconds: 15));
+          await _client.get(uri, headers: _headers).timeout(const Duration(seconds: 15));
       if (res.statusCode == 200) {
-        return Ticket.fromJson(jsonDecode(res.body) as Map<String, dynamic>,
-            isEstimateRequest: asEstimate);
+        return await _toTicket(jsonDecode(res.body) as Map<String, dynamic>,
+            asEstimate: asEstimate);
       }
     } catch (_) {}
     return null;
+  }
+
+  Future<dynamic> _getJson(String path, [Map<String, String>? query]) async {
+    try {
+      final res = await _client
+          .get(Uri.https(creds.cleanDomain, path, query), headers: _headers)
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode == 200) return jsonDecode(utf8.decode(res.bodyBytes));
+      debugPrint('[Jira] $path status ${res.statusCode}');
+    } catch (e) {
+      debugPrint('[Jira] $path exception: ${e.runtimeType}');
+    }
+    return null;
+  }
+
+  /// The statuses on the project's board, in column order. Projects without a
+  /// readable board give every status their workflows use. Null on failure.
+  Future<List<BoardStatus>?> boardStatuses(String projectKey) async {
+    final types = await _getJson('/rest/api/3/project/$projectKey/statuses');
+    if (types is! List) return null;
+    final byId = <String, BoardStatus>{
+      for (final type in types.whereType<Map>())
+        for (final s in (type['statuses'] as List? ?? [])
+            .whereType<Map<String, dynamic>>())
+          s['id'].toString(): BoardStatus.fromJira(s),
+    };
+
+    final boards = await _getJson('/rest/agile/1.0/board',
+        {'projectKeyOrId': projectKey, 'maxResults': '1'});
+    final values = boards is Map ? boards['values'] as List? ?? [] : [];
+    final config = values.isEmpty
+        ? null
+        : await _getJson(
+            '/rest/agile/1.0/board/${values.first['id']}/configuration');
+    final board = config is Map ? config : const {};
+    final columns = board['columnConfig']?['columns'] as List? ?? [];
+    final onBoard = [
+      for (final c in columns.whereType<Map>())
+        for (final s in (c['statuses'] as List? ?? []).whereType<Map>())
+          if (byId[s['id'].toString()] case final status?) status,
+    ];
+    return onBoard.isNotEmpty ? onBoard : byId.values.toList();
+  }
+
+  /// The moves the workflow allows for this ticket now. Null on failure.
+  Future<List<StatusTransition>?> transitions(String key) async {
+    final data = await _getJson('/rest/api/3/issue/$key/transitions',
+        {'expand': 'transitions.fields'});
+    if (data is! Map) return null;
+    return (data['transitions'] as List? ?? [])
+        .whereType<Map<String, dynamic>>()
+        .map(StatusTransition.fromJira)
+        .toList();
+  }
+
+  /// Moves a ticket to another status: the only thing the app writes to Jira.
+  /// Returns null when it worked, otherwise what Jira said.
+  Future<String?> applyTransition(String key, String transitionId) async {
+    try {
+      final res = await _client
+          .post(
+            Uri.https(
+                creds.cleanDomain, '/rest/api/3/issue/$key/transitions'),
+            headers: {..._headers, 'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'transition': {'id': transitionId}
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode == 204) return null;
+      if (res.statusCode == 401 || res.statusCode == 403) {
+        return 'your Jira token is not allowed to change tickets.';
+      }
+      try {
+        final body = jsonDecode(utf8.decode(res.bodyBytes)) as Map;
+        final said = [
+          ...(body['errorMessages'] as List? ?? []),
+          ...(body['errors'] as Map? ?? {}).values,
+        ].join(' ');
+        if (said.isNotEmpty) return said;
+      } catch (_) {}
+      return 'Jira returned ${res.statusCode}.';
+    } catch (_) {
+      return 'could not reach Jira.';
+    }
   }
 
   static String myJql(String customJql) {
     if (customJql.trim().isNotEmpty) return customJql.trim();
     return 'assignee = currentUser() AND resolution = EMPTY ORDER BY updated DESC';
   }
+
+  static const createdJql =
+      'reporter = currentUser() AND resolution = EMPTY ORDER BY updated DESC';
 
   static String teamJql(List<TeamMember> team) {
     final emails = team.map((m) => '"${m.email}"').join(', ');

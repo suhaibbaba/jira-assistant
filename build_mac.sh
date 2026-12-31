@@ -25,7 +25,7 @@ APP_NAME=$(basename "$APP_PATH")
 rm -rf dist dmg-src && mkdir -p dist dmg-src
 
 echo "==> 3/4  Zipping $APP_NAME..."
-ditto -c -k --keepParent "$APP_PATH" "dist/Xngage-$TAG-macos.zip"
+ditto -c -k --keepParent "$APP_PATH" "dist/CodeSonix-Desk-$TAG-macos.zip"
 
 echo "==> 4/4  Creating the .dmg installer..."
 if ! command -v create-dmg >/dev/null 2>&1; then
@@ -38,13 +38,13 @@ if ! command -v create-dmg >/dev/null 2>&1; then
 fi
 cp -R "$APP_PATH" dmg-src/
 create-dmg \
-  --volname "Xngage" \
+  --volname "CodeSonix Desk" \
   --window-size 540 380 \
   --icon-size 96 \
   --icon "$APP_NAME" 140 180 \
   --app-drop-link 400 180 \
   --no-internet-enable \
-  "dist/Xngage-$TAG-macos.dmg" dmg-src/ || [ $? -eq 2 ]
+  "dist/CodeSonix-Desk-$TAG-macos.dmg" dmg-src/ || [ $? -eq 2 ]
 rm -rf dmg-src
 
 echo ""

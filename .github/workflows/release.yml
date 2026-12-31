@@ -1,10 +1,10 @@
 # Builds macOS + Windows installers and attaches them to one GitHub Release.
 #
 # Release assets:
-#   Xngage-vX.Y.Z-macos.dmg            double-click → drag to Applications
-#   Xngage-vX.Y.Z-macos.zip            the bare .app (zipped)
-#   Xngage-vX.Y.Z-windows-setup.exe    double-click installer (Start Menu, uninstaller)
-#   Xngage-vX.Y.Z-windows-portable.zip unzip and run triage.exe, no install
+#   CodeSonix-Desk-vX.Y.Z-macos.dmg            double-click → drag to Applications
+#   CodeSonix-Desk-vX.Y.Z-macos.zip            the bare .app (zipped)
+#   CodeSonix-Desk-vX.Y.Z-windows-setup.exe    double-click installer (Start Menu, uninstaller)
+#   CodeSonix-Desk-vX.Y.Z-windows-portable.zip unzip and run triage.exe, no install
 #
 # Triggers:
 #   1. Push a version tag:  git tag v1.7.0 && git push origin v1.7.0
@@ -95,19 +95,19 @@ jobs:
           APP_PATH=$(ls -d build/macos/Build/Products/Release/*.app | head -1)
           APP_NAME=$(basename "$APP_PATH")
           mkdir -p dist dmg-src
-          ditto -c -k --keepParent "$APP_PATH" "dist/Xngage-$TAG-macos.zip"
+          ditto -c -k --keepParent "$APP_PATH" "dist/CodeSonix-Desk-$TAG-macos.zip"
           cp -R "$APP_PATH" dmg-src/
           # create-dmg exits 2 when it can't set a custom icon layout on headless
           # runners — the image is still valid, so only fail on other codes.
           create-dmg \
-            --volname "Xngage" \
+            --volname "CodeSonix Desk" \
             --window-size 540 380 \
             --icon-size 96 \
             --icon "$APP_NAME" 140 180 \
             --app-drop-link 400 180 \
             --no-internet-enable \
-            "dist/Xngage-$TAG-macos.dmg" dmg-src/ || [ $? -eq 2 ]
-          test -f "dist/Xngage-$TAG-macos.dmg"
+            "dist/CodeSonix-Desk-$TAG-macos.dmg" dmg-src/ || [ $? -eq 2 ]
+          test -f "dist/CodeSonix-Desk-$TAG-macos.dmg"
       - uses: actions/upload-artifact@v4
         with:
           name: macos
@@ -150,7 +150,7 @@ jobs:
           & $iscc "/DAppVersion=$env:VERSION" windows\installer\triage.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path "build\windows\x64\runner\Release\*" `
-            -DestinationPath "dist\Xngage-$env:TAG-windows-portable.zip"
+            -DestinationPath "dist\CodeSonix-Desk-$env:TAG-windows-portable.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: windows

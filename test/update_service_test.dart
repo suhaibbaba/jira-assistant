@@ -29,11 +29,11 @@ void main() {
       'html_url': 'https://github.com/o/r/releases/tag/v1.8.0',
       'assets': [
         {
-          'name': 'Xngage-v1.8.0-macos.dmg',
+          'name': 'CodeSonix-Desk-v1.8.0-macos.dmg',
           'browser_download_url': 'https://example.com/mac.dmg',
         },
         {
-          'name': 'Xngage-v1.8.0-windows-setup.exe',
+          'name': 'CodeSonix-Desk-v1.8.0-windows-setup.exe',
           'browser_download_url': 'https://example.com/setup.exe',
         },
       ],
@@ -44,7 +44,7 @@ void main() {
           currentVersion: '1.7.2', assetSuffix: '-windows-setup.exe')!;
       expect(win.version, '1.8.0');
       expect(win.assetUrl, 'https://example.com/setup.exe');
-      expect(win.assetName, 'Xngage-v1.8.0-windows-setup.exe');
+      expect(win.assetName, 'CodeSonix-Desk-v1.8.0-windows-setup.exe');
 
       final mac = UpdateService.parseRelease(release,
           currentVersion: '1.7.2', assetSuffix: '-macos.dmg')!;

@@ -8,3 +8,4 @@ export 'app_toggle.dart';
 export 'app_stepper.dart';
 export 'app_segmented_control.dart';
 export 'key_chip.dart';
+export 'package:triage/widgets/ui/status_pill.dart';

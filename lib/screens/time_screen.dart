@@ -52,17 +52,15 @@ class _TimeScreenState extends State<TimeScreen> {
     return Scaffold(
       backgroundColor: AppColors.bgContent,
       appBar: AppBar(
-        backgroundColor: AppColors.bgSidebar,
-        elevation: 0,
-        scrolledUnderElevation: 0,
         title: Text(l10n.timeTitle,
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-        shape: const Border(
-            bottom: BorderSide(color: AppColors.separator, width: 0.5)),
+        shape:
+            Border(bottom: BorderSide(color: AppColors.separator, width: 0.5)),
         actions: [
           TextButton.icon(
             onPressed: () => _exportSummary(context, app),
             icon: const Icon(Icons.ios_share, size: 16),
+            style: TextButton.styleFrom(foregroundColor: AppColors.onHeader),
             label: Text(l10n.timeExport, style: const TextStyle(fontSize: 12)),
           ),
         ],
@@ -86,7 +84,8 @@ class _TimeScreenState extends State<TimeScreen> {
                     child: DropdownButtonFormField<String>(
                       initialValue: _ticketKey,
                       isExpanded: true,
-                      decoration: appInputDecoration(label: l10n.timeTicketLabel),
+                      decoration:
+                          appInputDecoration(label: l10n.timeTicketLabel),
                       items: [
                         DropdownMenuItem(
                             value: _noteOption,
@@ -108,7 +107,8 @@ class _TimeScreenState extends State<TimeScreen> {
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       style: const TextStyle(fontSize: 13),
-                      decoration: appInputDecoration(label: l10n.timeHoursLabel),
+                      decoration:
+                          appInputDecoration(label: l10n.timeHoursLabel),
                     ),
                   ),
                 ]),
@@ -146,7 +146,7 @@ class _TimeScreenState extends State<TimeScreen> {
                   DateFormat('EEE, MMM d').format(DateTime.now()))),
               const Spacer(),
               Text(l10n.timeTotalHours(_fmt(total)),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: AppColors.accent)),
@@ -158,8 +158,7 @@ class _TimeScreenState extends State<TimeScreen> {
               padding: const EdgeInsets.symmetric(vertical: 30),
               child: Center(
                 child: Text(l10n.timeNothingLogged,
-                    style:
-                        const TextStyle(color: AppColors.text3, fontSize: 13)),
+                    style: TextStyle(color: AppColors.text3, fontSize: 13)),
               ),
             )
           else
@@ -184,31 +183,30 @@ class _TimeScreenState extends State<TimeScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
             constraints: const BoxConstraints(maxWidth: 220),
             decoration: BoxDecoration(
-                color: l.isNoteOnly
-                    ? AppColors.noteChipBg
-                    : AppColors.accentSoft,
+                color: l.isNoteOnly ? AppColors.goldSoft : AppColors.accentSoft,
                 borderRadius: AppRadius.br4),
             child: Text(
-                l.isNoteOnly ? l10n.timeNotePrefix(l.displayLabel) : l.ticketKey,
+                l.isNoteOnly
+                    ? l10n.timeNotePrefix(l.displayLabel)
+                    : l.ticketKey,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    fontFamily: l.isNoteOnly ? null : 'monospace',
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: l.isNoteOnly
-                        ? AppColors.offlineBannerText
+                        ? AppColors.warningText
                         : AppColors.accent)),
           ),
           const SizedBox(width: 10),
           Text(_workTypeLabel(l10n, l.type),
-              style: const TextStyle(fontSize: 12, color: AppColors.text2)),
+              style: TextStyle(fontSize: 12, color: AppColors.text2)),
           const Spacer(),
           Text(l10n.timeHoursShort(_fmt(l.hours)),
               style:
                   const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           IconButton(
-            icon: const Icon(Icons.close, size: 15, color: AppColors.text3),
+            icon: Icon(Icons.close, size: 15, color: AppColors.text3),
             onPressed: () => app.tracker.remove(l).then((_) => setState(() {})),
           ),
         ],
@@ -225,13 +223,13 @@ class _TimeScreenState extends State<TimeScreen> {
       return;
     }
     if (_isNoteMode && _note.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.timeErrNoteRequired)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.timeErrNoteRequired)));
       return;
     }
     if (!_isNoteMode && _ticketKey == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.timeErrPickTicket)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.timeErrPickTicket)));
       return;
     }
     app.tracker
@@ -275,7 +273,7 @@ class _TimeScreenState extends State<TimeScreen> {
 
   Widget _label(String s) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Text(s.toUpperCase(), style: AppTypography.overline),
+        child: Text(s, style: AppTypography.overline),
       );
 
   String _fmt(double h) =>

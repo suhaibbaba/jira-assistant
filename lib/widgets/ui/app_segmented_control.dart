@@ -7,58 +7,46 @@ class AppSegmentedControl extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final bool expanded;
 
+  /// Set when the control sits on the navy header.
+  final bool onHeader;
+
   const AppSegmentedControl({
     super.key,
     required this.options,
     required this.selectedIndex,
     required this.onSelect,
     this.expanded = false,
+    this.onHeader = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.05),
-          borderRadius: AppRadius.br7),
-      padding: expanded ? null : const EdgeInsets.all(AppSpacing.x2),
-      child: Row(
-        mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
-        children: [
-          for (var i = 0; i < options.length; i++)
-            expanded ? Expanded(child: _option(i)) : _option(i),
-        ],
-      ),
-    );
-  }
-
-  Widget _option(int i) {
-    final sel = selectedIndex == i;
-    return GestureDetector(
-      onTap: () => onSelect(i),
-      child: Container(
-        margin: expanded ? const EdgeInsets.all(AppSpacing.x2) : null,
-        padding: expanded
-            ? const EdgeInsets.symmetric(vertical: AppSpacing.x4)
-            : const EdgeInsets.symmetric(
-                horizontal: 11, vertical: AppSpacing.x4),
-        alignment: expanded ? Alignment.center : null,
-        decoration: BoxDecoration(
-          color: sel ? Colors.white : Colors.transparent,
-          borderRadius: AppRadius.br5,
-          boxShadow: sel
-              ? [
-                  BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.1),
-                      blurRadius: 2)
-                ]
-              : null,
-        ),
-        child: Text(options[i],
-            style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: sel ? AppColors.text : AppColors.text2)),
+    return SegmentedButton<int>(
+      segments: [
+        for (var i = 0; i < options.length; i++)
+          ButtonSegment(
+              value: i, label: Text(options[i], maxLines: 1, softWrap: false)),
+      ],
+      selected: {selectedIndex},
+      onSelectionChanged: (s) => onSelect(s.first),
+      showSelectedIcon: false,
+      expandedInsets: expanded ? EdgeInsets.zero : null,
+      style: SegmentedButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        padding: EdgeInsets.symmetric(horizontal: expanded ? 4 : 12),
+        textStyle: const TextStyle(
+            fontFamily: AppTypography.family,
+            fontSize: 12,
+            fontWeight: FontWeight.w600),
+        side: BorderSide(
+            color: onHeader ? AppColors.headerControl : AppColors.fieldBorder),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.br8),
+        backgroundColor: onHeader ? Colors.transparent : AppColors.surface,
+        foregroundColor: onHeader ? AppColors.headerMuted : AppColors.text2,
+        selectedBackgroundColor:
+            onHeader ? AppColors.onHeader : AppColors.accentSoft,
+        selectedForegroundColor: onHeader ? AppColors.header : AppColors.accent,
       ),
     );
   }

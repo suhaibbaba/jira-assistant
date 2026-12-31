@@ -47,9 +47,9 @@ class AppStepper extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.x8, vertical: 3),
-          color: Colors.black.withValues(alpha: 0.03),
-          child: Text(s,
-              style: const TextStyle(fontSize: 13, color: AppColors.text2)),
+          color: AppColors.track,
+          child:
+              Text(s, style: TextStyle(fontSize: 13, color: AppColors.text2)),
         ),
       );
 }

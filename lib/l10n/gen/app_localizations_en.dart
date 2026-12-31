@@ -104,13 +104,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardNoTicketsMatch => 'No tickets match your current filters.';
 
   @override
-  String get boardDragToReorder => '⇅ drag to reorder';
+  String get boardDragToReorder => 'Drag to reorder';
 
   @override
   String get statusNeedsAttention => 'Needs Attention';
 
   @override
-  String get connectSubtitle => 'Read-only · your Jira stays untouched';
+  String get connectSubtitle => 'Sign in with your Jira account';
 
   @override
   String connectErrorBanner(String error) {
@@ -181,7 +181,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSavedToast => 'Settings saved ✓';
 
   @override
-  String get settingsSectionAging => 'Aging alerts — per status';
+  String get settingsSectionAging => 'Aging alerts per status';
 
   @override
   String get settingsSectionTeam => 'Team members';
@@ -190,10 +190,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSectionGeneral => 'General';
 
   @override
-  String get settingsAgingNewHint => 'Untriaged — most urgent';
-
-  @override
-  String get settingsAgingInProgressHint => 'Usually off — being worked';
+  String get settingsAgingNewHint => 'Nobody has started these yet';
 
   @override
   String settingsDaysShort(int days) {
@@ -231,13 +228,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsEmailHint => 'email@company.com';
 
   @override
-  String get settingsAddMember => '+ Add';
+  String get settingsAddMember => 'Add';
 
   @override
   String get settingsDisconnect => 'Disconnect & erase all data';
 
   @override
-  String get timeTitle => '⏱️ Time Tracking';
+  String get timeTitle => 'Time tracking';
 
   @override
   String get timeExport => 'Export';
@@ -323,7 +320,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workTypeOther => 'Other';
 
   @override
-  String get digestTitle => '☀️ Good morning';
+  String get digestTitle => 'Good morning';
 
   @override
   String digestDateSeparator(String date) {
@@ -345,14 +342,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get digestSectionNew => 'New since yesterday';
 
   @override
-  String get digestFooter =>
-      'In Progress & Review never age — they’re being worked';
+  String get digestFooter => 'Change which statuses age in Settings.';
 
   @override
-  String get sidebarScopeLabel => 'My / Team';
+  String get sidebarScopeLabel => 'Show tickets';
 
   @override
-  String get sidebarMyTickets => 'My tickets';
+  String get sidebarMyTickets => 'Mine';
 
   @override
   String get sidebarTeam => 'Team';
@@ -368,26 +364,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cardAgePill(String age, String status) {
-    return '⏳ $age in $status';
+    return '$age in $status';
   }
 
   @override
   String cardProjectOnly(String project) {
-    return '📁 $project';
+    return '$project';
   }
 
   @override
   String cardProjectWithType(String project, String type) {
-    return '📁 $project · $type';
+    return '$project · $type';
   }
 
   @override
   String cardAttentionFrom(String sender, String ago) {
-    return '👤 from $sender · sent $ago';
+    return 'From $sender, $ago';
   }
 
   @override
-  String get cardMarkDone => '✓ Done';
+  String get cardMarkDone => 'Done';
 
   @override
   String get detailUnassigned => 'Unassigned';
@@ -409,12 +405,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String detailProjectValue(String project) {
-    return '📁 $project';
+    return '$project';
   }
 
   @override
   String detailTypeValue(String type) {
-    return '🐞 $type';
+    return '$type';
   }
 
   @override
@@ -442,4 +438,269 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateDismissTooltip => 'Dismiss this version';
+
+  @override
+  String get mainTickets => 'Tickets';
+
+  @override
+  String get mainPullRequests => 'Pull requests';
+
+  @override
+  String mainPullRequestsCount(int count) {
+    return 'Pull requests · $count';
+  }
+
+  @override
+  String get sidebarCreated => 'Created';
+
+  @override
+  String get prSectionReview => 'Waiting for your review';
+
+  @override
+  String get prSectionMineAction => 'Yours — needs you';
+
+  @override
+  String get prSectionReviewedAction => 'Reviewed by you — something new';
+
+  @override
+  String get prSectionMineWaiting => 'Yours — waiting on others';
+
+  @override
+  String get prSectionReviewedQuiet => 'Reviewed by you — nothing new';
+
+  @override
+  String get prFlagReviewRequested => 'Review requested';
+
+  @override
+  String get prFlagChangesRequested => 'Changes requested';
+
+  @override
+  String prFlagOpenThreads(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open threads',
+      one: '1 open thread',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String prFlagNewComments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new comments',
+      one: '1 new comment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get prFlagChecksFailing => 'Checks failing';
+
+  @override
+  String get prFlagConflicts => 'Merge conflicts';
+
+  @override
+  String get prFlagUpdated => 'New commits since your review';
+
+  @override
+  String get prFlagReady => 'Approved — ready to merge';
+
+  @override
+  String get prStateDraft => 'Draft';
+
+  @override
+  String get prStateChecksRunning => 'Checks running';
+
+  @override
+  String get prStateWaiting => 'Waiting for review';
+
+  @override
+  String get prStateApproved => 'Approved';
+
+  @override
+  String prMeta(String author, String branch, String base) {
+    return '$author · $branch → $base';
+  }
+
+  @override
+  String prSize(int additions, int deletions, int files) {
+    String _temp0 = intl.Intl.pluralLogic(
+      files,
+      locale: localeName,
+      other: '$files files',
+      one: '1 file',
+    );
+    return '+$additions −$deletions · $_temp0';
+  }
+
+  @override
+  String get prEmpty =>
+      'No open pull requests are waiting for you, and you have none open.';
+
+  @override
+  String get prConnectTitle => 'See your pull requests here';
+
+  @override
+  String get prConnectBody =>
+      'Connect GitHub to see the pull requests you opened, the ones waiting for your review, and new comments.';
+
+  @override
+  String get prConnectButton => 'Connect GitHub';
+
+  @override
+  String get prTruncated =>
+      'Only the 50 most recently updated pull requests of each kind are shown.';
+
+  @override
+  String prErrorAuth(String login) {
+    return 'GitHub no longer accepts the token for $login. Remove the account in Settings and add it again.';
+  }
+
+  @override
+  String prErrorOther(String login) {
+    return 'Could not refresh the pull requests of $login. Showing the last ones loaded.';
+  }
+
+  @override
+  String commentPreview(String author, String ago, String text) {
+    return '$author, $ago: $text';
+  }
+
+  @override
+  String cardNewComments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new comments',
+      one: '1 new comment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get detailComments => 'Latest comments';
+
+  @override
+  String get detailPullRequests => 'Pull requests';
+
+  @override
+  String get claudeAsk => 'Ask Claude';
+
+  @override
+  String claudeDialogTitle(String subject) {
+    return 'Ask Claude about $subject';
+  }
+
+  @override
+  String get claudeTaskTest => 'Test it';
+
+  @override
+  String get claudeTaskReview => 'Review it';
+
+  @override
+  String get claudeTaskFixComments => 'Fix comments';
+
+  @override
+  String get claudeTaskImplement => 'Work on it';
+
+  @override
+  String get claudeTaskExplain => 'Explain & estimate';
+
+  @override
+  String get claudeTargetLabel => 'Project';
+
+  @override
+  String get claudeTargetHint => 'owner/name on GitHub, or a full folder path';
+
+  @override
+  String get claudePromptLabel => 'What Claude will be asked';
+
+  @override
+  String get claudeDialogHint =>
+      'Opens Claude Code in a terminal inside the project, with this text typed in. Nothing runs until you press Enter there.';
+
+  @override
+  String get claudeOpen => 'Open Claude';
+
+  @override
+  String get claudeErrTarget =>
+      'Enter the project as owner/name, or a full folder path.';
+
+  @override
+  String get claudeErrNotInstalled =>
+      'Could not open Claude Code. Start “claude” in a terminal once, send any message, then try again.';
+
+  @override
+  String get settingsSectionGithub => 'GitHub — pull requests';
+
+  @override
+  String get settingsGithubTokenHint =>
+      'Paste a GitHub token (one per account)';
+
+  @override
+  String get settingsGithubConnect => 'Connect';
+
+  @override
+  String get settingsGithubGetToken => 'Create a token ↗';
+
+  @override
+  String get settingsGithubHelp =>
+      'A classic token needs the “repo” scope. The app only reads from GitHub.';
+
+  @override
+  String get settingsGithubErrAuth => 'GitHub did not accept this token.';
+
+  @override
+  String get settingsGithubErrOther => 'Could not reach GitHub. Try again.';
+
+  @override
+  String get themeUseDark => 'Use dark mode';
+
+  @override
+  String get themeUseLight => 'Use light mode';
+
+  @override
+  String get settingsSectionAppearance => 'Appearance';
+
+  @override
+  String get settingsTheme => 'Theme';
+
+  @override
+  String get settingsThemeSystem => 'System';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get statusChangeTooltip => 'Change status in Jira';
+
+  @override
+  String get statusLoadFailed =>
+      'Could not load the statuses from Jira. Check your connection and try again.';
+
+  @override
+  String statusNoMoves(String ticket) {
+    return 'Jira allows no status change for $ticket right now.';
+  }
+
+  @override
+  String statusNeedsJira(String status) {
+    return 'Moving to $status needs more details. Opening the ticket in Jira.';
+  }
+
+  @override
+  String statusChanged(String ticket, String status) {
+    return '$ticket moved to $status';
+  }
+
+  @override
+  String statusChangeFailed(String ticket, String reason) {
+    return 'Could not move $ticket: $reason';
+  }
 }

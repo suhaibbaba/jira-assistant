@@ -26,13 +26,17 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/brand/app_logo.png
+    - assets/brand/codesonix_wide.png
+    - assets/brand/codesonix_wide_dark.jpg
   generate: true
 
 msix_config:
   # display_name must match AppInfo.appNameFull (lib/config/app_info.dart) —
   # yaml can't reference Dart constants, so keep them in sync by hand.
-  display_name: Xngage - Jira Assistance
-  publisher_display_name: Xngage - Jira Assistance
+  display_name: CodeSonix Desk
+  publisher_display_name: CodeSonix Desk
   identity_name: com.triage.app
   msix_version: 1.7.3.0
   capabilities: internetClient

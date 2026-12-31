@@ -1,125 +1,148 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:triage/l10n/gen/app_localizations.dart';
 import 'package:triage/models/ticket.dart';
+import 'package:triage/state/app_state.dart';
 import 'package:triage/theme/app_theme.dart';
+import 'package:triage/widgets/status_menu.dart';
 import 'package:triage/widgets/ui/ui.dart';
 
 class TicketDetailDialog extends StatelessWidget {
   final Ticket ticket;
-  final VoidCallback onOpenInBrowser;
-  final VoidCallback? onDismissEstimate;
+  final VoidCallback onAskClaude;
 
-  const TicketDetailDialog({
-    super.key,
-    required this.ticket,
-    required this.onOpenInBrowser,
-    this.onDismissEstimate,
-  });
+  const TicketDetailDialog(
+      {super.key, required this.ticket, required this.onAskClaude});
 
   @override
   Widget build(BuildContext context) {
-    final t = ticket;
+    final app = context.watch<AppState>();
     final l10n = AppLocalizations.of(context);
+    // The status can change while this is open.
+    final t = app.ticketByKey(ticket.key) ?? ticket;
+    final pullRequests = app.pullRequestsFor(t.key);
+
     return Dialog(
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.br14),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
+        constraints: const BoxConstraints(maxWidth: 520),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
                       KeyChip(
-                          label: t.key,
-                          onTap: onOpenInBrowser,
-                          large: true,
-                          showOpenIcon: true),
-                      const SizedBox(width: 8),
+                          label: t.key, onTap: () => app.openInBrowser(t.key)),
+                      const SizedBox(width: 10),
                       Container(
-                        width: 9,
-                        height: 9,
+                        width: 8,
+                        height: 8,
                         decoration: BoxDecoration(
                             color: AppColors.priorityColor(t.priority),
                             shape: BoxShape.circle),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 5),
                       Text(t.priority,
-                          style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.text2)),
+                          style:
+                              TextStyle(fontSize: 11, color: AppColors.text2)),
                       const Spacer(),
-                      _statusTag(t.status),
+                      StatusMenu(ticket: t),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Text(t.summary,
-                      style: const TextStyle(
-                          fontSize: 15,
+                      style: TextStyle(
+                          fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          height: 1.3)),
+                          height: 1.3,
+                          color: AppColors.text)),
                 ],
               ),
             ),
-            const Divider(height: 0.5, color: AppColors.separator),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (t.description.isNotEmpty) ...[
-                    _label(l10n.detailDescription),
-                    const SizedBox(height: 3),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 160),
-                      child: SingleChildScrollView(
-                        child: Text(t.description,
-                            style: AppTypography.bodyLong),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _field(l10n.detailAssignee,
-                          t.assigneeName ?? l10n.detailUnassigned),
-                      const SizedBox(width: 24),
-                      _field(l10n.detailProject,
-                          l10n.detailProjectValue(t.projectName)),
-                      const SizedBox(width: 24),
-                      _field(l10n.detailInStatus,
-                          t.ageLabel.isEmpty ? l10n.commonEmDash : t.ageLabel),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _field(
-                      l10n.detailType,
-                      t.issueType.isEmpty
-                          ? l10n.commonEmDash
-                          : l10n.detailTypeValue(t.issueType)),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child:
-                            _primaryBtn(l10n.detailOpenInJira, onOpenInBrowser),
-                      ),
-                      if (t.isEstimateRequest && onDismissEstimate != null) ...[
-                        const SizedBox(width: 10),
-                        _secondaryBtn(l10n.commonDone, () {
-                          onDismissEstimate!();
-                          Navigator.of(context).pop();
-                        }),
+            Divider(height: 1, color: AppColors.separator),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 28,
+                      runSpacing: 10,
+                      children: [
+                        _field(l10n.detailAssignee,
+                            t.assigneeName ?? l10n.detailUnassigned),
+                        _field(l10n.detailProject,
+                            l10n.detailProjectValue(t.projectName)),
+                        _field(
+                            l10n.detailType,
+                            t.issueType.isEmpty
+                                ? l10n.commonEmDash
+                                : l10n.detailTypeValue(t.issueType)),
+                        _field(
+                            l10n.detailInStatus,
+                            t.ageLabel.isEmpty
+                                ? l10n.commonEmDash
+                                : t.ageLabel),
                       ],
+                    ),
+                    if (t.description.isNotEmpty) ...[
+                      _label(l10n.detailDescription),
+                      Text(t.description, style: AppTypography.bodyLong),
                     ],
+                    if (pullRequests.isNotEmpty) ...[
+                      _label(l10n.detailPullRequests),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final pr in pullRequests)
+                            StatusPill(
+                                label: pr.id,
+                                color: AppColors.review,
+                                onTap: () => app.openPullRequest(pr)),
+                        ],
+                      ),
+                    ],
+                    if (t.comments.isNotEmpty) ...[
+                      _label(l10n.detailComments),
+                      for (final c in t.comments.reversed.take(3))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(
+                              l10n.commentPreview(
+                                  c.author, shortAgo(c.createdAt), c.text),
+                              style: AppTypography.bodyLong),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+              child: Row(
+                children: [
+                  AskClaudeButton(label: l10n.claudeAsk, onTap: onAskClaude),
+                  const Spacer(),
+                  if (t.isEstimateRequest) ...[
+                    TextButton(
+                      onPressed: () {
+                        app.markAttentionDone(t.key);
+                        Navigator.of(context).pop();
+                      },
+                      child: Text(l10n.commonDone),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  FilledButton(
+                    onPressed: () => app.openInBrowser(t.key),
+                    child: Text(l10n.detailOpenInJira),
                   ),
                 ],
               ),
@@ -130,66 +153,17 @@ class TicketDetailDialog extends StatelessWidget {
     );
   }
 
-  Widget _statusTag(String status) {
-    final c = AppColors.statusColor(status);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(
-          color: c.withValues(alpha: 0.12), borderRadius: AppRadius.br7),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
-          const SizedBox(width: 5),
-          Text(status,
-              style: TextStyle(
-                  fontSize: 11, fontWeight: FontWeight.w600, color: c)),
-        ],
-      ),
-    );
-  }
-
-  Widget _label(String s) =>
-      Text(s.toUpperCase(), style: AppTypography.detailLabel);
+  Widget _label(String s) => Padding(
+        padding: const EdgeInsets.only(top: 16, bottom: 5),
+        child: Text(s, style: AppTypography.detailLabel),
+      );
 
   Widget _field(String k, String v) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _label(k),
+          Text(k, style: AppTypography.detailLabel),
           const SizedBox(height: 3),
-          Text(v,
-              style: const TextStyle(
-                  fontSize: 12, color: AppColors.textBody, height: 1.3)),
+          Text(v, style: AppTypography.bodyLong),
         ],
-      );
-
-  Widget _primaryBtn(String label, VoidCallback onTap) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-              color: AppColors.accent, borderRadius: AppRadius.br8),
-          child: Text(label,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600)),
-        ),
-      );
-
-  Widget _secondaryBtn(String label, VoidCallback onTap) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 18),
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-              color: AppColors.secondaryButtonBg,
-              borderRadius: AppRadius.br8),
-          child: Text(label, style: AppTypography.buttonLabelSecondary),
-        ),
       );
 }

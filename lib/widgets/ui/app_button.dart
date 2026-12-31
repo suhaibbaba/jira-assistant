@@ -13,104 +13,46 @@ class AppButton extends StatelessWidget {
     this.fullWidth = true,
   });
 
-  bool get _disabled => onTap == null;
-
   @override
   Widget build(BuildContext context) {
-    final btn = MouseRegion(
-      cursor: _disabled
-          ? SystemMouseCursors.forbidden
-          : SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 18),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: _disabled
-                ? AppColors.accent.withValues(alpha: 0.3)
-                : AppColors.accent,
-            borderRadius: AppRadius.br8,
-          ),
-          child: Text(label, style: AppTypography.buttonLabel),
-        ),
-      ),
+    final button = FilledButton(
+      onPressed: onTap,
+      style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 42),
+          padding: const EdgeInsets.symmetric(horizontal: 18)),
+      child: Text(label,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
     );
-    return fullWidth ? SizedBox(width: double.infinity, child: btn) : btn;
+    return fullWidth ? SizedBox(width: double.infinity, child: button) : button;
   }
 }
 
-class AppSecondaryButton extends StatelessWidget {
-  final String label;
-  final VoidCallback? onTap;
-
-  const AppSecondaryButton(
-      {super.key, required this.label, required this.onTap});
-
-  bool get _disabled => onTap == null;
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor:
-          _disabled ? SystemMouseCursors.forbidden : SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 18),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: _disabled
-                ? AppColors.secondaryButtonBg.withValues(alpha: 0.3)
-                : AppColors.secondaryButtonBg,
-            borderRadius: AppRadius.br8,
-          ),
-          child: Text(label,
-              style: _disabled
-                  ? AppTypography.buttonLabelSecondary.copyWith(
-                      color: AppColors.text.withValues(alpha: 0.3))
-                  : AppTypography.buttonLabelSecondary),
-        ),
-      ),
-    );
-  }
-}
-
-class AppIconButton extends StatelessWidget {
+/// A button on the navy header.
+class HeaderIconButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
-  final VoidCallback onTap;
-  final bool highlighted;
+  final VoidCallback? onTap;
 
-  const AppIconButton({
+  const HeaderIconButton({
     super.key,
     required this.icon,
     required this.tooltip,
     required this.onTap,
-    this.highlighted = false,
   });
 
   @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.br7,
-        child: Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            color: highlighted
-                ? AppColors.accentSoft
-                : Colors.black.withValues(alpha: 0.05),
-            borderRadius: AppRadius.br7,
-          ),
-          child: Icon(icon,
-              size: 16,
-              color: highlighted ? AppColors.accent : AppColors.text2),
+  Widget build(BuildContext context) => IconButton(
+        icon: Icon(icon, size: 19),
+        tooltip: tooltip,
+        onPressed: onTap,
+        style: IconButton.styleFrom(
+          foregroundColor: AppColors.onHeader,
+          disabledForegroundColor: AppColors.headerMuted,
+          hoverColor: AppColors.headerControl,
+          fixedSize: const Size(36, 36),
+          minimumSize: const Size(36, 36),
+          padding: EdgeInsets.zero,
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.br8),
         ),
-      ),
-    );
-  }
+      );
 }

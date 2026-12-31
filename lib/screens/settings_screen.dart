@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:triage/l10n/gen/app_localizations.dart';
 import 'package:triage/state/app_state.dart';
+import 'package:triage/models/board_status.dart';
 import 'package:triage/models/settings.dart';
+import 'package:triage/services/github_service.dart';
 import 'package:triage/theme/app_theme.dart';
 import 'package:triage/widgets/ui/ui.dart';
 
@@ -15,6 +18,9 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
+  final _githubToken = TextEditingController();
+  bool _githubBusy = false;
+  String? _githubError;
 
   @override
   void initState() {
@@ -27,6 +33,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void dispose() {
     _name.dispose();
     _email.dispose();
+    _githubToken.dispose();
     super.dispose();
   }
 
@@ -42,6 +49,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ));
   }
 
+  Future<void> _connectGithub(AppState app) async {
+    final l10n = AppLocalizations.of(context);
+    final token = _githubToken.text.trim();
+    if (token.isEmpty || _githubBusy) return;
+    setState(() {
+      _githubBusy = true;
+      _githubError = null;
+    });
+    final error = await app.addGithubAccount(token);
+    if (!mounted) return;
+    setState(() {
+      _githubBusy = false;
+      _githubError = switch (error) {
+        GithubError.none => null,
+        GithubError.auth => l10n.settingsGithubErrAuth,
+        _ => l10n.settingsGithubErrOther,
+      };
+    });
+    if (error == GithubError.none) {
+      _githubToken.clear();
+      _toastSaved();
+    }
+  }
+
   bool get _canAddMember =>
       _name.text.trim().isNotEmpty && _email.text.trim().isNotEmpty;
 
@@ -54,20 +85,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       backgroundColor: AppColors.bgContent,
       appBar: AppBar(
-        backgroundColor: AppColors.bgSidebar,
-        elevation: 0,
-        scrolledUnderElevation: 0,
         title: Text(l10n.settingsTitle,
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-        shape: const Border(
-            bottom: BorderSide(color: AppColors.separator, width: 0.5)),
+        shape:
+            Border(bottom: BorderSide(color: AppColors.separator, width: 0.5)),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
         children: [
+          _label(l10n.settingsSectionAppearance),
+          _block(children: [
+            _segRow(
+                l10n.settingsTheme,
+                [
+                  l10n.settingsThemeSystem,
+                  l10n.settingsThemeLight,
+                  l10n.settingsThemeDark
+                ],
+                _themes.indexOf(s.themeMode),
+                (i) => app.setThemeMode(_themes[i])),
+          ]),
           _label(l10n.settingsSectionAging),
           _block(children: [
-            for (final r in s.agingRules) _agingRow(app, l10n, r),
+            for (final status in app.statuses)
+              if (status.category != 'done') _agingRow(app, l10n, status),
+          ]),
+          _label(l10n.settingsSectionGithub),
+          _block(children: [
+            _githubTokenRow(app, l10n),
+            for (final login in app.githubLogins) _githubRow(app, login),
           ]),
           _label(l10n.settingsSectionTeam),
           _block(children: [
@@ -110,7 +156,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 }
               },
               child: Text(l10n.settingsDisconnect,
-                  style: const TextStyle(color: AppColors.errorText)),
+                  style: TextStyle(color: AppColors.errorText)),
             ),
           ),
         ],
@@ -118,11 +164,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  static const _themes = ['system', 'light', 'dark'];
+
   int _syncIndex(int m) => m <= 5 ? 0 : (m <= 15 ? 1 : 2);
 
   Widget _label(String s) => Padding(
         padding: const EdgeInsets.fromLTRB(2, 8, 2, 6),
-        child: Text(s.toUpperCase(), style: AppTypography.overline),
+        child: Text(s, style: AppTypography.overline),
       );
 
   Widget _block({required List<Widget> children}) => Container(
@@ -135,7 +183,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(children: children),
       );
 
-  Widget _agingRow(AppState app, AppLocalizations l10n, StatusAgingRule r) {
+  Widget _agingRow(AppState app, AppLocalizations l10n, BoardStatus status) {
+    final r = app.settings.agingRuleFor(status);
+    void change(void Function(StatusAgingRule) apply) {
+      apply(app.editableAgingRule(status));
+      app.saveSettings();
+      _toastSaved();
+    }
+
     return _rowContainer(
       child: Row(
         children: [
@@ -143,7 +198,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               width: 7,
               height: 7,
               decoration: BoxDecoration(
-                  color: AppColors.statusColor(r.status),
+                  color: AppColors.statusColor(status.name, status.category),
                   shape: BoxShape.circle)),
           const SizedBox(width: 10),
           Expanded(
@@ -153,42 +208,89 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Text(r.status,
                     style: const TextStyle(
                         fontSize: 12, fontWeight: FontWeight.w500)),
-                if (r.status == 'New')
+                if (status.category == 'new')
                   Text(l10n.settingsAgingNewHint,
-                      style:
-                          const TextStyle(fontSize: 10, color: AppColors.text2))
-                else if (r.status == 'In Progress')
-                  Text(l10n.settingsAgingInProgressHint,
-                      style: const TextStyle(
-                          fontSize: 10, color: AppColors.text2)),
+                      style: TextStyle(fontSize: 10, color: AppColors.text2)),
               ],
             ),
           ),
           AppToggle(
               value: r.alertEnabled,
-              width: 32,
-              height: 19,
-              onChanged: (v) {
-                setState(() => r.alertEnabled = v);
-                app.saveSettings();
-                _toastSaved();
-              }),
+              onChanged: (v) => change((r) => r.alertEnabled = v)),
           const SizedBox(width: 12),
           AppStepper(
             value: r.alertEnabled
                 ? l10n.settingsDaysShort(r.thresholdDays)
                 : l10n.commonEmDash,
             enabled: r.alertEnabled,
-            onMinus: () {
-              setState(
-                  () => r.thresholdDays = (r.thresholdDays - 1).clamp(1, 30));
-              app.saveSettings();
-              _toastSaved();
-            },
-            onPlus: () {
-              setState(
-                  () => r.thresholdDays = (r.thresholdDays + 1).clamp(1, 30));
-              app.saveSettings();
+            onMinus: () => change(
+                (r) => r.thresholdDays = (r.thresholdDays - 1).clamp(1, 30)),
+            onPlus: () => change(
+                (r) => r.thresholdDays = (r.thresholdDays + 1).clamp(1, 30)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _githubTokenRow(AppState app, AppLocalizations l10n) {
+    return _rowContainer(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: AppTextField(
+                  controller: _githubToken,
+                  hint: l10n.settingsGithubTokenHint,
+                  obscure: true,
+                  onSubmitted: (_) => _connectGithub(app),
+                ),
+              ),
+              const SizedBox(width: 10),
+              FilledButton(
+                onPressed: _githubBusy ? null : () => _connectGithub(app),
+                child: Text(l10n.settingsGithubConnect),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (_githubError != null)
+            Text(_githubError!,
+                style: TextStyle(fontSize: 11, color: AppColors.errorText)),
+          Wrap(
+            spacing: 8,
+            children: [
+              Text(l10n.settingsGithubHelp, style: AppTypography.rowHint),
+              MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  onTap: () => launchUrl(Uri.parse(
+                      'https://github.com/settings/tokens/new?scopes=repo')),
+                  child: Text(l10n.settingsGithubGetToken,
+                      style: TextStyle(fontSize: 10, color: AppColors.accent)),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _githubRow(AppState app, String login) {
+    return _rowContainer(
+      child: Row(
+        children: [
+          Icon(Icons.merge_type, size: 16, color: AppColors.text2),
+          const SizedBox(width: 9),
+          Text(login, style: AppTypography.rowLabel),
+          const Spacer(),
+          IconButton(
+            icon: Icon(Icons.close, size: 16, color: AppColors.text3),
+            onPressed: () {
+              app.removeGithubAccount(login);
               _toastSaved();
             },
           ),
@@ -205,49 +307,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: TextField(
               controller: _name,
               style: const TextStyle(fontSize: 12),
-              decoration: InputDecoration(
-                  hintText: l10n.settingsNameHint,
-                  isDense: true,
-                  border: InputBorder.none),
+              decoration: appInputDecoration(hint: l10n.settingsNameHint),
             ),
           ),
+          const SizedBox(width: 10),
           Expanded(
             child: TextField(
               controller: _email,
               style: const TextStyle(fontSize: 12),
-              decoration: InputDecoration(
-                  hintText: l10n.settingsEmailHint,
-                  isDense: true,
-                  border: InputBorder.none),
+              decoration: appInputDecoration(hint: l10n.settingsEmailHint),
             ),
           ),
-          GestureDetector(
-            onTap: !_canAddMember
+          const SizedBox(width: 10),
+          FilledButton(
+            onPressed: !_canAddMember
                 ? null
                 : () {
-                    if (_name.text.trim().isEmpty ||
-                        _email.text.trim().isEmpty) {
-                      return;
-                    }
-
                     app.addTeamMember(_name.text.trim(), _email.text.trim());
                     _name.clear();
                     _email.clear();
                     _toastSaved();
                   },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                  color: !_canAddMember
-                      ? AppColors.accent.withValues(alpha: 0.3)
-                      : AppColors.accent,
-                  borderRadius: BorderRadius.circular(6)),
-              child: Text(l10n.settingsAddMember,
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600)),
-            ),
+            child: Text(l10n.settingsAddMember),
           ),
         ],
       ),
@@ -273,11 +354,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(width: 9),
           Text(m.name, style: const TextStyle(fontSize: 12)),
           const SizedBox(width: 8),
-          Text(m.email,
-              style: const TextStyle(fontSize: 10, color: AppColors.text2)),
+          Text(m.email, style: TextStyle(fontSize: 10, color: AppColors.text2)),
           const Spacer(),
           IconButton(
-            icon: const Icon(Icons.close, size: 16, color: AppColors.text3),
+            icon: Icon(Icons.close, size: 16, color: AppColors.text3),
             onPressed: () {
               app.removeTeamMember(m);
               _toastSaved();
@@ -322,7 +402,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _rowContainer({required Widget child}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(
               bottom: BorderSide(color: AppColors.separator, width: 0.5)),
         ),

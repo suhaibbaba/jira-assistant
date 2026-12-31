@@ -59,10 +59,10 @@
     }
   },
   "boardNoTicketsMatch": "No tickets match your current filters.",
-  "boardDragToReorder": "⇅ drag to reorder",
+  "boardDragToReorder": "Drag to reorder",
   "statusNeedsAttention": "Needs Attention",
 
-  "connectSubtitle": "Read-only · your Jira stays untouched",
+  "connectSubtitle": "Sign in with your Jira account",
   "connectErrorBanner": "⚠️ {error}",
   "@connectErrorBanner": {
     "placeholders": {
@@ -90,11 +90,10 @@
 
   "settingsTitle": "Settings",
   "settingsSavedToast": "Settings saved ✓",
-  "settingsSectionAging": "Aging alerts — per status",
+  "settingsSectionAging": "Aging alerts per status",
   "settingsSectionTeam": "Team members",
   "settingsSectionGeneral": "General",
-  "settingsAgingNewHint": "Untriaged — most urgent",
-  "settingsAgingInProgressHint": "Usually off — being worked",
+  "settingsAgingNewHint": "Nobody has started these yet",
   "settingsDaysShort": "{days}d",
   "@settingsDaysShort": {
     "placeholders": {
@@ -111,10 +110,10 @@
   "settingsCalendarDays": "Calendar",
   "settingsNameHint": "Name",
   "settingsEmailHint": "email@company.com",
-  "settingsAddMember": "+ Add",
+  "settingsAddMember": "Add",
   "settingsDisconnect": "Disconnect & erase all data",
 
-  "timeTitle": "⏱️ Time Tracking",
+  "timeTitle": "Time tracking",
   "timeExport": "Export",
   "timeSectionLog": "Log time",
   "timeTicketLabel": "Ticket",
@@ -161,7 +160,7 @@
   "workTypeDocumentation": "Documentation",
   "workTypeOther": "Other",
 
-  "digestTitle": "☀️ Good morning",
+  "digestTitle": "Good morning",
   "digestDateSeparator": "· {date}",
   "@digestDateSeparator": {
     "placeholders": {
@@ -177,43 +176,43 @@
   "digestAgingSubtitle": "Past your threshold · oldest first",
   "digestSectionAging": "Aging — needs attention",
   "digestSectionNew": "New since yesterday",
-  "digestFooter": "In Progress & Review never age — they’re being worked",
+  "digestFooter": "Change which statuses age in Settings.",
 
-  "sidebarScopeLabel": "My / Team",
-  "sidebarMyTickets": "My tickets",
+  "sidebarScopeLabel": "Show tickets",
+  "sidebarMyTickets": "Mine",
   "sidebarTeam": "Team",
   "sidebarTeammates": "Teammates",
   "sidebarShowStatuses": "Show statuses",
   "sidebarProjects": "Projects",
 
-  "cardAgePill": "⏳ {age} in {status}",
+  "cardAgePill": "{age} in {status}",
   "@cardAgePill": {
     "placeholders": {
       "age": { "type": "String" },
       "status": { "type": "String" }
     }
   },
-  "cardProjectOnly": "📁 {project}",
+  "cardProjectOnly": "{project}",
   "@cardProjectOnly": {
     "placeholders": {
       "project": { "type": "String" }
     }
   },
-  "cardProjectWithType": "📁 {project} · {type}",
+  "cardProjectWithType": "{project} · {type}",
   "@cardProjectWithType": {
     "placeholders": {
       "project": { "type": "String" },
       "type": { "type": "String" }
     }
   },
-  "cardAttentionFrom": "👤 from {sender} · sent {ago}",
+  "cardAttentionFrom": "From {sender}, {ago}",
   "@cardAttentionFrom": {
     "placeholders": {
       "sender": { "type": "String" },
       "ago": { "type": "String" }
     }
   },
-  "cardMarkDone": "✓ Done",
+  "cardMarkDone": "Done",
 
   "detailUnassigned": "Unassigned",
   "detailDescription": "Description",
@@ -221,13 +220,13 @@
   "detailProject": "Project",
   "detailInStatus": "In status",
   "detailType": "Type",
-  "detailProjectValue": "📁 {project}",
+  "detailProjectValue": "{project}",
   "@detailProjectValue": {
     "placeholders": {
       "project": { "type": "String" }
     }
   },
-  "detailTypeValue": "🐞 {type}",
+  "detailTypeValue": "{type}",
   "@detailTypeValue": {
     "placeholders": {
       "type": { "type": "String" }
@@ -259,5 +258,153 @@
       "version": { "type": "String" }
     }
   },
-  "updateDismissTooltip": "Dismiss this version"
+  "updateDismissTooltip": "Dismiss this version",
+
+  "mainTickets": "Tickets",
+  "mainPullRequests": "Pull requests",
+  "mainPullRequestsCount": "Pull requests · {count}",
+  "@mainPullRequestsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "sidebarCreated": "Created",
+  "prSectionReview": "Waiting for your review",
+  "prSectionMineAction": "Yours — needs you",
+  "prSectionReviewedAction": "Reviewed by you — something new",
+  "prSectionMineWaiting": "Yours — waiting on others",
+  "prSectionReviewedQuiet": "Reviewed by you — nothing new",
+  "prFlagReviewRequested": "Review requested",
+  "prFlagChangesRequested": "Changes requested",
+  "prFlagOpenThreads": "{count, plural, =1{1 open thread} other{{count} open threads}}",
+  "@prFlagOpenThreads": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "prFlagNewComments": "{count, plural, =1{1 new comment} other{{count} new comments}}",
+  "@prFlagNewComments": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "prFlagChecksFailing": "Checks failing",
+  "prFlagConflicts": "Merge conflicts",
+  "prFlagUpdated": "New commits since your review",
+  "prFlagReady": "Approved — ready to merge",
+  "prStateDraft": "Draft",
+  "prStateChecksRunning": "Checks running",
+  "prStateWaiting": "Waiting for review",
+  "prStateApproved": "Approved",
+  "prMeta": "{author} · {branch} → {base}",
+  "@prMeta": {
+    "placeholders": {
+      "author": { "type": "String" },
+      "branch": { "type": "String" },
+      "base": { "type": "String" }
+    }
+  },
+  "prSize": "+{additions} −{deletions} · {files, plural, =1{1 file} other{{files} files}}",
+  "@prSize": {
+    "placeholders": {
+      "additions": { "type": "int" },
+      "deletions": { "type": "int" },
+      "files": { "type": "int" }
+    }
+  },
+  "prEmpty": "No open pull requests are waiting for you, and you have none open.",
+  "prConnectTitle": "See your pull requests here",
+  "prConnectBody": "Connect GitHub to see the pull requests you opened, the ones waiting for your review, and new comments.",
+  "prConnectButton": "Connect GitHub",
+  "prTruncated": "Only the 50 most recently updated pull requests of each kind are shown.",
+  "prErrorAuth": "GitHub no longer accepts the token for {login}. Remove the account in Settings and add it again.",
+  "@prErrorAuth": {
+    "placeholders": {
+      "login": { "type": "String" }
+    }
+  },
+  "prErrorOther": "Could not refresh the pull requests of {login}. Showing the last ones loaded.",
+  "@prErrorOther": {
+    "placeholders": {
+      "login": { "type": "String" }
+    }
+  },
+  "commentPreview": "{author}, {ago}: {text}",
+  "@commentPreview": {
+    "placeholders": {
+      "author": { "type": "String" },
+      "ago": { "type": "String" },
+      "text": { "type": "String" }
+    }
+  },
+  "cardNewComments": "{count, plural, =1{1 new comment} other{{count} new comments}}",
+  "@cardNewComments": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "detailComments": "Latest comments",
+  "detailPullRequests": "Pull requests",
+  "claudeAsk": "Ask Claude",
+  "claudeDialogTitle": "Ask Claude about {subject}",
+  "@claudeDialogTitle": {
+    "placeholders": {
+      "subject": { "type": "String" }
+    }
+  },
+  "claudeTaskTest": "Test it",
+  "claudeTaskReview": "Review it",
+  "claudeTaskFixComments": "Fix comments",
+  "claudeTaskImplement": "Work on it",
+  "claudeTaskExplain": "Explain & estimate",
+  "claudeTargetLabel": "Project",
+  "claudeTargetHint": "owner/name on GitHub, or a full folder path",
+  "claudePromptLabel": "What Claude will be asked",
+  "claudeDialogHint": "Opens Claude Code in a terminal inside the project, with this text typed in. Nothing runs until you press Enter there.",
+  "claudeOpen": "Open Claude",
+  "claudeErrTarget": "Enter the project as owner/name, or a full folder path.",
+  "claudeErrNotInstalled": "Could not open Claude Code. Start “claude” in a terminal once, send any message, then try again.",
+  "settingsSectionGithub": "GitHub — pull requests",
+  "settingsGithubTokenHint": "Paste a GitHub token (one per account)",
+  "settingsGithubConnect": "Connect",
+  "settingsGithubGetToken": "Create a token ↗",
+  "settingsGithubHelp": "A classic token needs the “repo” scope. The app only reads from GitHub.",
+  "settingsGithubErrAuth": "GitHub did not accept this token.",
+  "settingsGithubErrOther": "Could not reach GitHub. Try again.",
+
+  "themeUseDark": "Use dark mode",
+  "themeUseLight": "Use light mode",
+  "settingsSectionAppearance": "Appearance",
+  "settingsTheme": "Theme",
+  "settingsThemeSystem": "System",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "statusChangeTooltip": "Change status in Jira",
+  "statusLoadFailed": "Could not load the statuses from Jira. Check your connection and try again.",
+  "statusNoMoves": "Jira allows no status change for {ticket} right now.",
+  "@statusNoMoves": {
+    "placeholders": {
+      "ticket": { "type": "String" }
+    }
+  },
+  "statusNeedsJira": "Moving to {status} needs more details. Opening the ticket in Jira.",
+  "@statusNeedsJira": {
+    "placeholders": {
+      "status": { "type": "String" }
+    }
+  },
+  "statusChanged": "{ticket} moved to {status}",
+  "@statusChanged": {
+    "placeholders": {
+      "ticket": { "type": "String" },
+      "status": { "type": "String" }
+    }
+  },
+  "statusChangeFailed": "Could not move {ticket}: {reason}",
+  "@statusChangeFailed": {
+    "placeholders": {
+      "ticket": { "type": "String" },
+      "reason": { "type": "String" }
+    }
+  }
 }

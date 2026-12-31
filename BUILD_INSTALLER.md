@@ -1,4 +1,4 @@
-# How to turn Xngage-Jira into a real installed app (Mac & Windows)
+# How to turn CodeSonix Desk into a real installed app (Mac & Windows)
 
 **You build it once. After that it's a normal app — open it from Launchpad
 (Mac) or the Start Menu (Windows). No terminal, no modules, ever again.**
@@ -42,10 +42,10 @@ these to the release:
 
 | File | What it is |
 |---|---|
-| `Xngage-vX.Y.Z-macos.dmg` | Mac installer — open it, drag the app to Applications |
-| `Xngage-vX.Y.Z-macos.zip` | The bare Mac `.app`, zipped |
-| `Xngage-vX.Y.Z-windows-setup.exe` | Windows installer — Start Menu entry, optional desktop icon, uninstaller |
-| `Xngage-vX.Y.Z-windows-portable.zip` | Unzip anywhere and run `triage.exe`, no install |
+| `CodeSonix-Desk-vX.Y.Z-macos.dmg` | Mac installer — open it, drag the app to Applications |
+| `CodeSonix-Desk-vX.Y.Z-macos.zip` | The bare Mac `.app`, zipped |
+| `CodeSonix-Desk-vX.Y.Z-windows-setup.exe` | Windows installer — Start Menu entry, optional desktop icon, uninstaller |
+| `CodeSonix-Desk-vX.Y.Z-windows-portable.zip` | Unzip anywhere and run `triage.exe`, no install |
 
 ## Build it yourself
 

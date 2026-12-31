@@ -4,12 +4,12 @@ import 'package:triage/config/app_info.dart';
 import 'package:triage/l10n/gen/app_localizations.dart';
 import 'package:triage/state/app_state.dart';
 import 'package:triage/models/ticket.dart';
-import 'package:triage/models/attention_item.dart';
+import 'package:triage/models/board_status.dart';
 import 'package:triage/theme/app_theme.dart';
 import 'package:triage/widgets/sidebar.dart';
-import 'package:triage/widgets/ticket_card.dart';
+import 'package:triage/widgets/ticket_tile.dart';
 import 'package:triage/widgets/ui/ui.dart';
-import 'package:triage/widgets/ticket_detail_dialog.dart';
+import 'package:triage/screens/pull_requests_view.dart';
 import 'package:triage/screens/settings_screen.dart';
 import 'package:triage/screens/digest_screen.dart';
 import 'package:triage/screens/time_screen.dart';
@@ -19,20 +19,23 @@ class BoardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final view = context.select<AppState, MainView>((app) => app.view);
     return Scaffold(
       backgroundColor: AppColors.bgContent,
       body: Column(
-        children: const [
-          _Toolbar(),
-          _UpdateBar(),
-          _ConnectionBar(),
+        children: [
+          const _Toolbar(),
+          const _UpdateBar(),
+          const _ConnectionBar(),
           Expanded(
-            child: Row(
-              children: [
-                Sidebar(),
-                Expanded(child: _Board()),
-              ],
-            ),
+            child: view == MainView.pullRequests
+                ? const PullRequestsView()
+                : const Row(
+                    children: [
+                      Sidebar(),
+                      Expanded(child: _Board()),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -47,51 +50,64 @@ class _Toolbar extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final l10n = AppLocalizations.of(context);
+    void open(Widget screen) =>
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
     return Container(
-      height: 52,
+      height: 56,
+      color: AppColors.header,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: const BoxDecoration(
-        color: AppColors.bgSidebar,
-        border:
-            Border(bottom: BorderSide(color: AppColors.separator, width: 0.5)),
-      ),
       child: Row(
         children: [
-          const Text(AppInfo.appNameFull, style: AppTypography.toolbarTitle),
-          const SizedBox(width: 6),
-          Text(l10n.boardToolbarDomain(app.settings.domain),
-              style: AppTypography.bodySecondary),
-          const Spacer(),
-          AppIconButton(
-              icon: Icons.timer_outlined,
-              tooltip: l10n.boardTooltipTimeTracking,
-              onTap: () {
-                Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const TimeScreen()));
-              }),
+          Image.asset(AppInfo.logoAsset, width: 32, height: 32),
           const SizedBox(width: 10),
-          AppIconButton(
-              icon: Icons.wb_sunny_outlined,
-              tooltip: l10n.boardTooltipMorningDigest,
-              onTap: () {
-                Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const DigestScreen()));
-              }),
-          const SizedBox(width: 10),
-          AppIconButton(
+          Text(AppInfo.appNameFull,
+              style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.onHeader)),
+          const SizedBox(width: 18),
+          AppSegmentedControl(
+            onHeader: true,
+            options: [
+              l10n.mainTickets,
+              app.pullRequestsNeedingMe == 0
+                  ? l10n.mainPullRequests
+                  : l10n.mainPullRequestsCount(app.pullRequestsNeedingMe),
+            ],
+            selectedIndex: app.view.index,
+            onSelect: (i) => app.setView(MainView.values[i]),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: _SyncButton(app: app),
+            ),
+          ),
+          HeaderIconButton(
               icon: Icons.add,
               tooltip: l10n.boardTooltipAddAttention,
               onTap: () => _showAddDialog(context)),
-          const SizedBox(width: 10),
-          AppIconButton(
+          HeaderIconButton(
+              icon: Icons.wb_sunny_outlined,
+              tooltip: l10n.boardTooltipMorningDigest,
+              onTap: () => open(const DigestScreen())),
+          HeaderIconButton(
+              icon: Icons.timer_outlined,
+              tooltip: l10n.boardTooltipTimeTracking,
+              onTap: () => open(const TimeScreen())),
+          HeaderIconButton(
+              icon: AppColors.isDark
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
+              tooltip:
+                  AppColors.isDark ? l10n.themeUseLight : l10n.themeUseDark,
+              onTap: () =>
+                  app.setThemeMode(AppColors.isDark ? 'light' : 'dark')),
+          HeaderIconButton(
               icon: Icons.settings_outlined,
               tooltip: l10n.boardTooltipSettings,
-              onTap: () {
-                Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()));
-              }),
-          const SizedBox(width: 14),
-          _SyncButton(app: app),
+              onTap: () => open(const SettingsScreen())),
         ],
       ),
     );
@@ -114,14 +130,16 @@ class _Toolbar extends StatelessWidget {
             controller: keyController,
             label: l10n.boardAddTicketKeyLabel,
             hint: l10n.boardAddTicketKeyHint,
+            labelAbove: true,
             autofocus: true,
             textCapitalization: TextCapitalization.characters,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           AppTextField(
             controller: byController,
             label: l10n.boardAddSentByLabel,
             hint: l10n.boardAddSentByHint,
+            labelAbove: true,
           ),
         ],
       ),
@@ -135,9 +153,8 @@ class _Toolbar extends StatelessWidget {
             final by = byController.text.trim();
             Navigator.of(context, rootNavigator: true).pop();
             if (key.isEmpty) return;
-            final ok = await context
-                .read<AppState>()
-                .addAttention(key, by.isEmpty ? l10n.boardAddUnknownSender : by);
+            final ok = await context.read<AppState>().addAttention(
+                key, by.isEmpty ? l10n.boardAddUnknownSender : by);
             if (context.mounted && !ok) {
               ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(l10n.boardTicketNotFound(key))));
@@ -157,6 +174,7 @@ class _SyncButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final busy = app.isSyncing || app.isSyncingPullRequests;
     String when() {
       final t = app.lastSyncedAt;
       if (t == null) return l10n.boardSyncedNever;
@@ -166,29 +184,24 @@ class _SyncButton extends StatelessWidget {
       return l10n.boardSyncedHoursAgo(d.inHours);
     }
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        InkWell(
-          onTap: app.isSyncing ? null : () => app.sync(),
-          borderRadius: AppRadius.br8,
-          child: Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-                color: AppColors.accent, borderRadius: AppRadius.br8),
-            child: app.isSyncing
-                ? const Padding(
-                    padding: EdgeInsets.all(8),
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white))
-                : const Icon(Icons.sync, size: 16, color: Colors.white),
-          ),
-        ),
-        const SizedBox(height: 1),
-        Text(l10n.boardSyncedLabel(when()),
-            style: const TextStyle(fontSize: 9, color: AppColors.text3)),
-      ],
+    return TextButton.icon(
+      onPressed: busy ? null : app.sync,
+      icon: busy
+          ? SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                  strokeWidth: 2, color: AppColors.headerMuted))
+          : const Icon(Icons.sync, size: 17),
+      label: Text(l10n.boardSyncedLabel(when()),
+          maxLines: 1, overflow: TextOverflow.ellipsis),
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.headerMuted,
+        disabledForegroundColor: AppColors.headerMuted,
+        textStyle:
+            const TextStyle(fontFamily: AppTypography.family, fontSize: 12),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.br8),
+      ),
     );
   }
 }
@@ -218,7 +231,7 @@ class _UpdateBar extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.accentSoft,
         border:
             Border(bottom: BorderSide(color: AppColors.separator, width: 0.5)),
@@ -231,7 +244,7 @@ class _UpdateBar extends StatelessWidget {
               child: GestureDetector(
                 onTap: canClick ? () => app.installUpdate() : null,
                 child: Text(label,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.accent)),
@@ -243,7 +256,7 @@ class _UpdateBar extends StatelessWidget {
             child: InkWell(
               onTap: () => app.dismissUpdate(),
               borderRadius: BorderRadius.circular(4),
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.all(2),
                 child: Icon(Icons.close, size: 14, color: AppColors.text2),
               ),
@@ -269,7 +282,7 @@ class _ConnectionBar extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-      color: isAuth ? AppColors.authBannerBg : AppColors.offlineBannerBg,
+      color: isAuth ? AppColors.errorSurface : AppColors.warningSurface,
       child: Row(
         children: [
           Text(isAuth ? '🔒 ' : '⚠️ '),
@@ -281,9 +294,7 @@ class _ConnectionBar extends StatelessWidget {
               style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: isAuth
-                      ? AppColors.authBannerText
-                      : AppColors.offlineBannerText),
+                  color: isAuth ? AppColors.errorText : AppColors.warningText),
             ),
           ),
           if (isAuth)
@@ -307,17 +318,9 @@ class _Board extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final grouped = app.groupedByStatus;
 
-    final order = [
-      'New',
-      'Blocked',
-      'Need Clarification',
-      'In Progress',
-      'Review'
-    ];
-    final sections = <String>[
-      ...order.where((s) => grouped.containsKey(s)),
-      ...grouped.keys
-          .where((s) => !order.contains(s) && s != 'Needs Attention'),
+    final sections = [
+      for (final s in app.statuses)
+        if (grouped.containsKey(s.name)) s,
     ];
 
     return ListView(
@@ -325,17 +328,18 @@ class _Board extends StatelessWidget {
       children: [
         if (grouped['Needs Attention'] != null)
           _StatusSection(
-            status: 'Needs Attention',
+            status: const BoardStatus('Needs Attention', ''),
             tickets: grouped['Needs Attention']!,
             draggable: false,
           ),
-        ...sections.map((s) => _StatusSection(status: s, tickets: grouped[s]!)),
+        for (final s in sections)
+          _StatusSection(status: s, tickets: grouped[s.name]!),
         if (sections.isEmpty && grouped['Needs Attention'] == null)
           Padding(
             padding: const EdgeInsets.only(top: 60),
             child: Center(
               child: Text(l10n.boardNoTicketsMatch,
-                  style: const TextStyle(color: AppColors.text3, fontSize: 14)),
+                  style: TextStyle(color: AppColors.text3, fontSize: 14)),
             ),
           ),
       ],
@@ -344,7 +348,7 @@ class _Board extends StatelessWidget {
 }
 
 class _StatusSection extends StatelessWidget {
-  final String status;
+  final BoardStatus status;
   final List<Ticket> tickets;
   final bool draggable;
 
@@ -358,66 +362,39 @@ class _StatusSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.read<AppState>();
     final l10n = AppLocalizations.of(context);
-    final color = AppColors.statusColor(status);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.only(bottom: 16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title:
-                status == 'Needs Attention' ? l10n.statusNeedsAttention : status,
+            title: status.name == 'Needs Attention'
+                ? l10n.statusNeedsAttention
+                : status.name,
             count: tickets.length,
-            color: color,
-            trailing: draggable ? l10n.boardDragToReorder : null,
+            color: AppColors.statusColor(status.name, status.category),
           ),
           const SizedBox(height: 10),
           if (draggable)
             ReorderableListView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              buildDefaultDragHandles: true,
+              buildDefaultDragHandles: false,
               onReorderItem: (oldIndex, newIndex) {
                 final list = [...tickets];
-                if (newIndex > oldIndex) newIndex--;
-                final item = list.removeAt(oldIndex);
-                list.insert(newIndex, item);
-                app.reorderWithin(status, list);
+                list.insert(newIndex, list.removeAt(oldIndex));
+                app.reorderWithin(status.name, list);
               },
               children: [
-                for (final t in tickets)
-                  _cardFor(context, app, t, key: ValueKey(t.key)),
+                for (final (i, t) in tickets.indexed)
+                  TicketTile(key: ValueKey(t.key), ticket: t, dragIndex: i),
               ],
             )
           else
-            Column(
-              children: [for (final t in tickets) _cardFor(context, app, t)],
-            ),
+            for (final t in tickets)
+              TicketTile(ticket: t, alignWithDraggable: true),
         ],
-      ),
-    );
-  }
-
-  Widget _cardFor(BuildContext context, AppState app, Ticket t, {Key? key}) {
-    final AttentionMeta? meta =
-        t.isEstimateRequest ? app.attention.metaFor(t.key) : null;
-    return TicketCard(
-      key: key,
-      ticket: t,
-      showDragHandle: draggable,
-      attentionMeta: meta,
-      onMarkDone:
-          t.isEstimateRequest ? () => app.markAttentionDone(t.key) : null,
-      onOpenInBrowser: () => app.openInBrowser(t.key),
-      onTapDetail: () => showDialog(
-        context: context,
-        builder: (_) => TicketDetailDialog(
-          ticket: t,
-          onOpenInBrowser: () => app.openInBrowser(t.key),
-          onDismissEstimate:
-              t.isEstimateRequest ? () => app.markAttentionDone(t.key) : null,
-        ),
       ),
     );
   }

@@ -27,7 +27,7 @@ copy /y "%WINDIR%\System32\vcruntime140.dll" "%REL%" >nul
 copy /y "%WINDIR%\System32\vcruntime140_1.dll" "%REL%" >nul
 if exist dist rmdir /s /q dist
 mkdir dist
-powershell -NoProfile -Command "Compress-Archive -Path '%REL%\*' -DestinationPath 'dist\Xngage-%TAG%-windows-portable.zip'"
+powershell -NoProfile -Command "Compress-Archive -Path '%REL%\*' -DestinationPath 'dist\CodeSonix-Desk-%TAG%-windows-portable.zip'"
 
 echo ==^> 4/4  Creating Setup.exe...
 set ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe
