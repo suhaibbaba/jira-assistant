@@ -446,6 +446,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateDismissTooltip => 'Dismiss this version';
 
   @override
+  String get mainNeedsYou => 'Needs you';
+
+  @override
+  String mainNeedsYouCount(int count) {
+    return 'Needs you · $count';
+  }
+
+  @override
+  String get needsYouComments => 'New comments';
+
+  @override
+  String get needsYouPullRequests => 'Pull requests';
+
+  @override
+  String get needsYouEstimates => 'Sent to you';
+
+  @override
+  String get needsYouAging => 'Waiting too long';
+
+  @override
+  String get needsYouEmpty => 'Nothing needs you right now.';
+
+  @override
+  String notifyComment(String author, String subject) {
+    return '$author commented on $subject';
+  }
+
+  @override
+  String notifyAging(String ticket, String age, String status) {
+    return '$ticket has been $age in $status';
+  }
+
+  @override
+  String notifyPullRequest(String what, String pullRequest) {
+    return '$what: $pullRequest';
+  }
+
+  @override
+  String notifyMany(int count) {
+    return '$count new things need you';
+  }
+
+  @override
+  String get settingsNotifications => 'Notifications';
+
+  @override
+  String get settingsNotificationsHint =>
+      'Only when it is your turn, and while the app is open';
+
+  @override
   String get mainTickets => 'Tickets';
 
   @override

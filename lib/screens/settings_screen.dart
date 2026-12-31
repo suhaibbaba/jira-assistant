@@ -137,6 +137,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
               app.saveSettings();
               _toastSaved();
             }),
+            _rowContainer(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.settingsNotifications,
+                            style: AppTypography.rowLabel),
+                        Text(l10n.settingsNotificationsHint,
+                            style: AppTypography.rowHint),
+                      ],
+                    ),
+                  ),
+                  AppToggle(
+                      value: s.notifications, onChanged: app.setNotifications),
+                ],
+              ),
+            ),
             _segRow(
                 l10n.settingsAgingCounts,
                 [l10n.settingsBusinessDays, l10n.settingsCalendarDays],

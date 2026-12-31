@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:triage/models/settings.dart';
 import 'package:triage/services/github_service.dart';
+import 'package:triage/services/notification_service.dart';
 import 'package:triage/state/app_state.dart';
 
 const _statuses = [
@@ -43,7 +44,8 @@ Map<String, dynamic> _issue(int i) => {
         'project': i.isEven
             ? {'key': 'SHOP', 'name': 'Shop'}
             : {'key': 'BACK', 'name': 'Back office'},
-        'assignee': i % 5 == 4 ? null : {'displayName': 'Sam Lee'},
+        'assignee':
+            i % 5 == 4 ? null : {'displayName': 'Sam Lee', 'accountId': 'me'},
         'updated': DateTime.now()
             .subtract(Duration(hours: 3 * i + 1))
             .toIso8601String(),
@@ -66,10 +68,31 @@ Map<String, dynamic> _pullRequest(int number, {String? decision}) => {
       'author': {'login': 'samlee'},
     };
 
+/// Collects notifications instead of showing them.
+class FakeNotifications extends NotificationService {
+  final shown = <String>[];
+
+  @override
+  Future<void> prepare() async {}
+
+  @override
+  Future<void> show(String title, String body) async => shown.add(title);
+}
+
+Map<String, dynamic> demoComment(String author, DateTime at) => {
+      'author': {'displayName': author, 'accountId': author},
+      'created': at.toIso8601String(),
+      'body': 'Can you check this?',
+    };
+
 /// An [AppState] signed in to a made-up Jira and GitHub. Nothing it does
 /// reaches the network or the real storage.
 Future<AppState> demoState(
-    {int tickets = 9, bool github = true, bool users = true}) async {
+    {int tickets = 9,
+    bool github = true,
+    bool users = true,
+    FakeNotifications? notifications,
+    Map<String, List<Map<String, dynamic>>> comments = const {}}) async {
   // ignore: invalid_use_of_visible_for_testing_member
   SharedPreferences.setMockInitialValues({});
   // ignore: invalid_use_of_visible_for_testing_member
@@ -79,9 +102,21 @@ Future<AppState> demoState(
       headers: {'content-type': 'application/json; charset=utf-8'});
 
   final app = AppState(
+    notifications: notifications ?? FakeNotifications(),
     jiraClient: MockClient((req) async => switch (req.url.path) {
+          '/rest/api/3/myself' => json({'accountId': 'me'}),
           '/rest/api/3/search/jql' => json({
-              'issues': [for (var i = 0; i < tickets; i++) _issue(i)]
+              'issues': [
+                for (var i = 0; i < tickets; i++)
+                  if (_issue(i) case final issue)
+                    {
+                      ...issue,
+                      'fields': {
+                        ...issue['fields'] as Map<String, dynamic>,
+                        'comment': {'comments': comments[issue['key']] ?? []},
+                      },
+                    }
+              ]
             }),
           final p when p.endsWith('/statuses') => json([
               {

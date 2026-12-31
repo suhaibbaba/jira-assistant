@@ -132,12 +132,17 @@ lib/
     ticket_detail_dialog.dart   popup shown when a card is tapped
   screens/
     connect_screen.dart         login
+    needs_you_view.dart         everything that waits for you
     board_screen.dart           main board + toolbar + sync button
     digest_screen.dart          morning digest (aging + new)
     settings_screen.dart        aging rules, team, intervals
 ```
 
 ### Key behaviors
+- **Needs you**: new comments, pull requests, tickets sent to you and tickets that waited too
+  long, in one list, whichever tickets the board shows.
+- **Notifications**: only when something becomes your turn, once per event, while the app is open.
+  Checked at every sync. Switch them off in Settings.
 - **Changing a status**: click the status on a card to see the moves Jira's workflow allows.
   This is the app's only write. Moves that need more details open the ticket in Jira.
 - **Statuses** come from each project's Jira board, in board order. Finished ones start hidden.

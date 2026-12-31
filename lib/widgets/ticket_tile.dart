@@ -25,9 +25,6 @@ class TicketTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final t = ticket;
-    // On teammates' tickets only conversations I joined are mine to answer.
-    final joined =
-        app.scope != ViewScope.team || t.comments.any((c) => c.isMine);
     return TicketCard(
       ticket: t,
       dragIndex: dragIndex,
@@ -36,7 +33,7 @@ class TicketTile extends StatelessWidget {
       attentionMeta: t.isEstimateRequest ? app.attention.metaFor(t.key) : null,
       onMarkDone:
           t.isEstimateRequest ? () => app.markAttentionDone(t.key) : null,
-      newComments: joined ? t.newComments(app.seenAt(t.key)) : const [],
+      newComments: app.newCommentsOn(t),
       pullRequests: app.pullRequestsFor(t.key),
       onOpenPullRequest: app.openPullRequest,
       onAskClaude: () => askClaudeAboutTicket(context, t),

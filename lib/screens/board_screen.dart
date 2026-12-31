@@ -9,6 +9,7 @@ import 'package:triage/widgets/person_field.dart';
 import 'package:triage/widgets/sidebar.dart';
 import 'package:triage/widgets/ticket_tile.dart';
 import 'package:triage/widgets/ui/ui.dart';
+import 'package:triage/screens/needs_you_view.dart';
 import 'package:triage/screens/pull_requests_view.dart';
 import 'package:triage/screens/settings_screen.dart';
 import 'package:triage/screens/digest_screen.dart';
@@ -40,9 +41,11 @@ class BoardScreen extends StatelessWidget {
                 // The lists reach the window edges and pad themselves, so
                 // that the card shadows are not cut off.
                 Expanded(
-                  child: view == MainView.pullRequests
-                      ? const PullRequestsView()
-                      : const _TicketsView(),
+                  child: switch (view) {
+                    MainView.needsYou => const NeedsYouView(),
+                    MainView.tickets => const _TicketsView(),
+                    MainView.pullRequests => const PullRequestsView(),
+                  },
                 ),
               ],
             ),
@@ -61,6 +64,7 @@ class _TopBar extends StatelessWidget {
     final app = context.watch<AppState>();
     final l10n = AppLocalizations.of(context);
     final t = DeskTheme.of(context);
+    final needsYou = app.needsYou.count;
     void open(Widget screen) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
     return SizedBox(
@@ -99,6 +103,9 @@ class _TopBar extends StatelessWidget {
                 ),
                 AppSegmentedControl(
                   options: [
+                    needsYou == 0
+                        ? l10n.mainNeedsYou
+                        : l10n.mainNeedsYouCount(needsYou),
                     l10n.mainTickets,
                     app.pullRequestsNeedingMe == 0
                         ? l10n.mainPullRequests

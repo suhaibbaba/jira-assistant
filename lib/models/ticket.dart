@@ -103,6 +103,7 @@ class Ticket {
   final String projectName;
   final String? assigneeName;
   final String? assigneeEmail;
+  final bool assignedToMe;
   final DateTime? updated;
   final DateTime? statusChangedAt;
   final List<TicketComment> comments;
@@ -122,6 +123,7 @@ class Ticket {
     required this.projectName,
     this.assigneeName,
     this.assigneeEmail,
+    this.assignedToMe = false,
     this.updated,
     this.statusChangedAt,
     this.comments = const [],
@@ -133,6 +135,8 @@ class Ticket {
     Map<String, dynamic> json, {
     bool isEstimateRequest = false,
     List<TicketComment> comments = const [],
+    String? myAccountId,
+    String? myEmail,
   }) {
     final fields = (json['fields'] ?? <String, dynamic>{}) as Map<String, dynamic>;
 
@@ -144,6 +148,8 @@ class Ticket {
 
     final project = (fields['project'] ?? <String, dynamic>{}) as Map<String, dynamic>;
     final assignee = fields['assignee'] as Map<String, dynamic>?;
+
+    final email = assignee?['emailAddress']?.toString();
 
     return Ticket(
       key: json['key'] ?? '',
@@ -157,7 +163,10 @@ class Ticket {
       projectKey: (project['key'] ?? '').toString(),
       projectName: (project['name'] ?? '').toString(),
       assigneeName: assignee?['displayName']?.toString(),
-      assigneeEmail: assignee?['emailAddress']?.toString(),
+      assigneeEmail: email,
+      assignedToMe:
+          (myAccountId != null && assignee?['accountId'] == myAccountId) ||
+              (email != null && email.toLowerCase() == myEmail?.toLowerCase()),
       updated: parse(fields['updated']),
       statusChangedAt: statusChanged,
       comments: comments,
@@ -177,6 +186,7 @@ class Ticket {
         projectName: projectName,
         assigneeName: assigneeName,
         assigneeEmail: assigneeEmail,
+        assignedToMe: assignedToMe,
         updated: DateTime.now(),
         statusChangedAt: DateTime.now(),
         comments: comments,

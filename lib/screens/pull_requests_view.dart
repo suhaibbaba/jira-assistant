@@ -6,8 +6,7 @@ import 'package:triage/screens/settings_screen.dart';
 import 'package:triage/services/github_service.dart';
 import 'package:triage/state/app_state.dart';
 import 'package:triage/theme/app_theme.dart';
-import 'package:triage/widgets/ask_claude_dialog.dart';
-import 'package:triage/widgets/pull_request_card.dart';
+import 'package:triage/widgets/pull_request_tile.dart';
 import 'package:triage/widgets/ui/ui.dart';
 
 class PullRequestsView extends StatelessWidget {
@@ -56,15 +55,7 @@ class PullRequestsView extends StatelessWidget {
             padding: EdgeInsets.only(bottom: t.cardGap),
             child: SectionHeader(title: title, count: prs.length),
           ),
-          for (final pr in prs)
-            PullRequestCard(
-              key: ValueKey(pr.id),
-              pr: pr,
-              seenAt: app.seenAt(pr.id),
-              onOpen: () => app.openPullRequest(pr),
-              onAskClaude: () => askClaudeAboutPullRequest(context, pr),
-              onOpenTicket: app.openInBrowser,
-            ),
+          for (final pr in prs) PullRequestTile(key: ValueKey(pr.id), pr: pr),
           SizedBox(height: t.cardGap),
         ],
       if (all.isEmpty)

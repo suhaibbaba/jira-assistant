@@ -58,6 +58,8 @@ class JiraService {
     }
     return Ticket.fromJson(issue,
         isEstimateRequest: asEstimate,
+        myAccountId: _accountId,
+        myEmail: creds.email,
         comments: TicketComment.listFromJira(raw,
             myAccountId: _accountId, myEmail: creds.email));
   }
@@ -76,55 +78,70 @@ class JiraService {
     return null;
   }
 
-  Future<SyncResult> search(String jql, {int maxResults = 100}) async {
+  /// Stops a search that would never end; far more than anyone works on.
+  static const _maxPages = 30;
+
+  /// Every ticket [jql] finds. Jira hands them out in pages.
+  Future<SyncResult> search(String jql) async {
     if (creds.email.trim().isEmpty || creds.token.trim().isEmpty) {
       return const SyncResult([],
           error: SyncErrorKind.auth,
           message: 'Missing email or token — reconnect.');
     }
 
-    final uri = Uri.https(creds.cleanDomain, '/rest/api/3/search/jql', {
-      'jql': jql,
-      'maxResults': '$maxResults',
-      'fields': _fields,
-    });
-
-    debugPrint('[Jira] GET $uri');
-
     try {
       await _loadAccountId();
-      final res =
-          await _client.get(uri, headers: _headers).timeout(const Duration(seconds: 20));
+      final issues = <Map<String, dynamic>>[];
+      String? nextPage;
+      for (var page = 0; page < _maxPages; page++) {
+        final res = await _client
+            .get(
+                Uri.https(creds.cleanDomain, '/rest/api/3/search/jql', {
+                  'jql': jql,
+                  'maxResults': '100',
+                  'fields': _fields,
+                  if (nextPage != null) 'nextPageToken': nextPage,
+                }),
+                headers: _headers)
+            .timeout(const Duration(seconds: 20));
+        debugPrint('[Jira] search page $page status ${res.statusCode}');
+        // Half a list would make the rest look deleted, so one failed page
+        // fails the whole search.
+        if (res.statusCode != 200) return _searchError(res);
 
-      debugPrint('[Jira] status ${res.statusCode}');
-
-      if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
-        final issues = await Future.wait((data['issues'] as List? ?? [])
-            .map((e) => _toTicket(e as Map<String, dynamic>)));
-        return SyncResult(issues);
+        issues.addAll(
+            (data['issues'] as List? ?? []).whereType<Map<String, dynamic>>());
+        nextPage = data['nextPageToken']?.toString();
+        if (nextPage == null) break;
       }
-      if (res.statusCode == 401) {
-        return const SyncResult([],
-            error: SyncErrorKind.auth,
-            message: '401 Unauthorized — check email + API token.');
-      }
-      if (res.statusCode == 403) {
-        return const SyncResult([],
-            error: SyncErrorKind.auth,
-            message: '403 Forbidden — the token is missing a required scope.');
-      }
-      final snippet =
-          res.body.length > 200 ? '${res.body.substring(0, 200)}…' : res.body;
-      return SyncResult(const [],
-          error: SyncErrorKind.server,
-          message: 'Jira returned ${res.statusCode}: $snippet');
+      // A ticket that changes meanwhile can turn up on two pages.
+      final byKey = {for (final i in issues) i['key']: i};
+      return SyncResult(await Future.wait(byKey.values.map(_toTicket)));
     } catch (e) {
       debugPrint('[Jira] exception: $e');
       return SyncResult(const [],
           error: SyncErrorKind.network,
           message: 'Could not reach Jira: ${e.runtimeType}');
     }
+  }
+
+  SyncResult _searchError(http.Response res) {
+    if (res.statusCode == 401) {
+      return const SyncResult([],
+          error: SyncErrorKind.auth,
+          message: '401 Unauthorized — check email + API token.');
+    }
+    if (res.statusCode == 403) {
+      return const SyncResult([],
+          error: SyncErrorKind.auth,
+          message: '403 Forbidden — the token is missing a required scope.');
+    }
+    final snippet =
+        res.body.length > 200 ? '${res.body.substring(0, 200)}…' : res.body;
+    return SyncResult(const [],
+        error: SyncErrorKind.server,
+        message: 'Jira returned ${res.statusCode}: $snippet');
   }
 
   Future<Ticket?> fetchOne(String key, {bool asEstimate = false}) async {
@@ -254,6 +271,11 @@ class JiraService {
     if (customJql.trim().isNotEmpty) return customJql.trim();
     return 'assignee = currentUser() AND resolution = EMPTY ORDER BY updated DESC';
   }
+
+  /// What can need me, whichever tickets are on screen.
+  static const involvesMeJql =
+      '(assignee = currentUser() OR reporter = currentUser()) '
+      'AND resolution = EMPTY ORDER BY updated DESC';
 
   static const createdJql =
       'reporter = currentUser() AND resolution = EMPTY ORDER BY updated DESC';

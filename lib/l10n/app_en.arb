@@ -262,6 +262,44 @@
   },
   "updateDismissTooltip": "Dismiss this version",
 
+  "mainNeedsYou": "Needs you",
+  "mainNeedsYouCount": "Needs you · {count}",
+  "@mainNeedsYouCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "needsYouComments": "New comments",
+  "needsYouPullRequests": "Pull requests",
+  "needsYouEstimates": "Sent to you",
+  "needsYouAging": "Waiting too long",
+  "needsYouEmpty": "Nothing needs you right now.",
+  "notifyComment": "{author} commented on {subject}",
+  "@notifyComment": {
+    "placeholders": {
+      "author": { "type": "String" },
+      "subject": { "type": "String" }
+    }
+  },
+  "notifyAging": "{ticket} has been {age} in {status}",
+  "@notifyAging": {
+    "placeholders": {
+      "ticket": { "type": "String" },
+      "age": { "type": "String" },
+      "status": { "type": "String" }
+    }
+  },
+  "notifyPullRequest": "{what}: {pullRequest}",
+  "@notifyPullRequest": {
+    "placeholders": {
+      "what": { "type": "String" },
+      "pullRequest": { "type": "String" }
+    }
+  },
+  "notifyMany": "{count} new things need you",
+  "@notifyMany": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "settingsNotifications": "Notifications",
+  "settingsNotificationsHint": "Only when it is your turn, and while the app is open",
   "mainTickets": "Tickets",
   "mainPullRequests": "Pull requests",
   "mainPullRequestsCount": "Pull requests · {count}",

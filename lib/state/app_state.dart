@@ -1,11 +1,13 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:http/http.dart' as http;
 
+import 'package:triage/l10n/gen/app_localizations.dart';
 import 'package:triage/models/board_status.dart';
+import 'package:triage/models/needs_you.dart';
 import 'package:triage/models/ticket.dart';
 import 'package:triage/models/settings.dart';
 import 'package:triage/models/attention_item.dart';
@@ -13,12 +15,13 @@ import 'package:triage/models/time_log.dart';
 import 'package:triage/models/pull_request.dart';
 import 'package:triage/services/github_service.dart';
 import 'package:triage/services/jira_service.dart';
+import 'package:triage/services/notification_service.dart';
 import 'package:triage/services/storage_service.dart';
 import 'package:triage/services/update_service.dart';
 
 enum ViewScope { mine, created, team }
 
-enum MainView { tickets, pullRequests }
+enum MainView { needsYou, tickets, pullRequests }
 
 enum ConnState { unconfigured, ok, offline, authError }
 
@@ -29,15 +32,27 @@ class AppState extends ChangeNotifier {
 
   final http.Client? _jiraClient;
 
-  AppState({GithubService? github, http.Client? jiraClient})
-      : _github = github ?? GithubService(),
-        _jiraClient = jiraClient;
+  final NotificationService _notifications;
+
+  AppState({
+    GithubService? github,
+    http.Client? jiraClient,
+    NotificationService? notifications,
+  })  : _github = github ?? GithubService(),
+        _notifications = notifications ?? NotificationService(),
+        _jiraClient = jiraClient {
+    _notifications.onOpen = () => setView(MainView.needsYou);
+  }
 
   AppSettings settings = AppSettings();
   JiraCredentials? _creds;
   JiraService? _jira;
 
   List<Ticket> _tickets = [];
+
+  /// Open tickets I am assigned to or reported, whatever [scope] shows.
+  List<Ticket> _involvingMe = [];
+  TurnLog _turnLog = TurnLog();
   Map<String, int> _manualOrder = {};
   Set<String> _seenKeys = {};
 
@@ -83,6 +98,7 @@ class AppState extends ChangeNotifier {
     _seenKeys = await _storage.loadSeenKeys();
     _tickets = await _storage.loadCache();
     _seenActivity = await _storage.loadSeenActivity();
+    _turnLog = TurnLog(await _storage.loadTurnLog());
     _githubTokens = await _storage.loadGithubAccounts();
     _boardStatuses = await _storage.loadBoardStatuses();
     await attention.load();
@@ -186,6 +202,8 @@ class AppState extends ChangeNotifier {
     _jira = null;
     _people = null;
     _tickets = [];
+    _involvingMe = [];
+    _turnLog = TurnLog();
     _manualOrder = {};
     _seenKeys = {};
     _seenActivity = {};
@@ -232,10 +250,16 @@ class AppState extends ChangeNotifier {
       ViewScope.team => JiraService.teamJql(settings.team),
     };
 
-    final result = await _jira!.search(jql);
+    final jira = _jira!;
+    final [result, involvingMe] = await Future.wait(
+        [jira.search(jql), jira.search(JiraService.involvesMeJql)]);
 
     isSyncing = false;
     if (_jira == null) return;
+    if (involvingMe.ok && _jira == jira) {
+      _involvingMe = involvingMe.tickets;
+      _tellTurns('jira', _ticketTurns());
+    }
     if (scope != syncedScope || _syncAgain) return sync();
 
     if (result.ok) {
@@ -296,7 +320,7 @@ class AppState extends ChangeNotifier {
   }
 
   Ticket? ticketByKey(String key) =>
-      _tickets.where((t) => t.key == key).firstOrNull;
+      [..._tickets, ..._involvingMe].where((t) => t.key == key).firstOrNull;
 
   /// The moves Jira allows for this ticket, in board order.
   Future<List<StatusTransition>?> transitionsFor(Ticket t) async {
@@ -318,10 +342,12 @@ class AppState extends ChangeNotifier {
     if (jira == null) return 'not connected to Jira.';
     final error = await jira.applyTransition(t.key, transition.id);
     if (error != null || _jira != jira) return error;
-    _tickets = [
-      for (final x in _tickets)
-        x.key == t.key ? x.withStatus(transition.to) : x,
-    ];
+    List<Ticket> moved(List<Ticket> list) => [
+          for (final x in list)
+            x.key == t.key ? x.withStatus(transition.to) : x,
+        ];
+    _tickets = moved(_tickets);
+    _involvingMe = moved(_involvingMe);
     notifyListeners();
     await _storage.saveCache(_tickets);
     // ignore: unawaited_futures
@@ -379,6 +405,11 @@ class AppState extends ChangeNotifier {
     ]);
     isSyncingPullRequests = false;
     notifyListeners();
+    for (final login in _githubTokens.keys) {
+      if (_pullRequests[login]?.ok ?? false) {
+        _tellTurns('github:$login', _pullRequestTurns(login));
+      }
+    }
   }
 
   /// Every account's pull requests, most recently updated first.
@@ -414,6 +445,126 @@ class AppState extends ChangeNotifier {
   Future<void> openPullRequest(PullRequest pr) async {
     await launchUrl(Uri.parse(pr.url), mode: LaunchMode.externalApplication);
     await markSeen(pr.id);
+  }
+
+  /// New comments on [t] that are mine to answer. On teammates' tickets only
+  /// the conversations I joined are.
+  List<TicketComment> newCommentsOn(Ticket t) {
+    final mine = scope != ViewScope.team ||
+        _involvingMe.any((x) => x.key == t.key) ||
+        t.comments.any((c) => c.isMine);
+    return mine ? t.newComments(seenAt(t.key)) : const [];
+  }
+
+  NeedsYou get needsYou {
+    bool shown(Ticket t) => !settings.hiddenProjectKeys.contains(t.projectKey);
+    final estimates =
+        _tickets.where((t) => t.isEstimateRequest && shown(t)).toList();
+    final taken = {for (final t in estimates) t.key};
+    final others =
+        _involvingMe.where((t) => shown(t) && !taken.contains(t.key)).toList();
+    final comments = others.where((t) => newCommentsOn(t).isNotEmpty).toList()
+      ..sort((a, b) => newCommentsOn(b)
+          .last
+          .createdAt
+          .compareTo(newCommentsOn(a).last.createdAt));
+    taken.addAll(comments.map((t) => t.key));
+    return NeedsYou(
+      comments: comments,
+      pullRequests:
+          pullRequests.where((pr) => flagsFor(pr).isNotEmpty).toList(),
+      estimates: estimates,
+      aging: _longestFirst(others.where(
+          (t) => t.assignedToMe && !taken.contains(t.key) && _isAging(t))),
+    );
+  }
+
+  static final _l10n = lookupAppLocalizations(const Locale('en'));
+
+  List<TurnEvent> _ticketTurns() {
+    final now = needsYou;
+    return [
+      for (final t in now.comments)
+        if (newCommentsOn(t).last case final c)
+          TurnEvent(
+            id: 'comment:${t.key}:${c.createdAt.toIso8601String()}',
+            title: _l10n.notifyComment(c.author, t.key),
+            body: c.text,
+          ),
+      for (final t in now.aging)
+        TurnEvent(
+          id: 'aging:${t.key}:${t.status}',
+          title: _l10n.notifyAging(t.key, t.ageLabel, t.status),
+          body: t.summary,
+        ),
+    ];
+  }
+
+  List<TurnEvent> _pullRequestTurns(String login) => [
+        for (final pr in needsYou.pullRequests.where((pr) => pr.me == login))
+          for (final flag in flagsFor(pr)) _pullRequestTurn(pr, flag),
+      ];
+
+  TurnEvent _pullRequestTurn(PullRequest pr, PrFlag flag) {
+    final said = pr.latestWaitingComment(seenAt(pr.id));
+    final isComment = flag == PrFlag.openThreads || flag == PrFlag.newComments;
+    if (isComment && said != null) {
+      return TurnEvent(
+        id: 'comment:${pr.id}:${said.createdAt.toIso8601String()}',
+        title: _l10n.notifyComment(said.author, pr.id),
+        body: said.text,
+      );
+    }
+    final what = switch (flag) {
+      PrFlag.reviewRequested => _l10n.prFlagReviewRequested,
+      PrFlag.changesRequested => _l10n.prFlagChangesRequested,
+      PrFlag.checksFailing => _l10n.prFlagChecksFailing,
+      PrFlag.conflicts => _l10n.prFlagConflicts,
+      PrFlag.updatedSinceReview => _l10n.prFlagUpdated,
+      PrFlag.readyToMerge => _l10n.prFlagReady,
+      PrFlag.openThreads || PrFlag.newComments => _l10n.prFlagNewComments(1),
+    };
+    // A review is asked for once; the rest can happen again with new commits.
+    final commit = flag == PrFlag.reviewRequested
+        ? ''
+        : pr.lastCommitAt?.toIso8601String() ?? '';
+    return TurnEvent(
+      id: '${flag.name}:${pr.id}:$commit',
+      title: _l10n.notifyPullRequest(what, pr.id),
+      body: pr.title,
+    );
+  }
+
+  /// Notifies about what is new in [events], all read from [source].
+  void _tellTurns(String source, List<TurnEvent> events) {
+    final fresh = {
+      for (final e in _turnLog.take(source, events, DateTime.now())) e.id: e,
+    }.values.toList();
+    // ignore: unawaited_futures
+    _storage.saveTurnLog(_turnLog.entries);
+    if (!settings.notifications) return;
+    // Asks for permission now, not in the middle of the first real message.
+    // ignore: unawaited_futures
+    _notifications.prepare();
+    if (fresh.length > 3) {
+      // ignore: unawaited_futures
+      _notifications.show(_l10n.notifyMany(fresh.length),
+          fresh.map((e) => e.title).take(3).join('\n'));
+      return;
+    }
+    for (final e in fresh) {
+      // ignore: unawaited_futures
+      _notifications.show(e.title, e.body);
+    }
+  }
+
+  void setNotifications(bool on) {
+    settings.notifications = on;
+    notifyListeners();
+    // ignore: unawaited_futures
+    saveSettings();
+    // ignore: unawaited_futures
+    if (on) _notifications.prepare();
   }
 
   void setView(MainView v) {
@@ -535,24 +686,24 @@ class AppState extends ChangeNotifier {
     return map;
   }
 
-  List<Ticket> get agingTickets {
-    final result = _visibleTickets.where((t) {
-      final rule =
-          settings.agingRuleFor(BoardStatus(t.status, t.statusCategory));
-      if (!rule.alertEnabled) return false;
-      final days = settings.agingUsesBusinessDays
-          ? t.businessDaysInStatus
-          : t.calendarDaysInStatus;
-      return days >= rule.thresholdDays;
-    }).toList();
-    result.sort((a, b) {
+  bool _isAging(Ticket t) {
+    final rule = settings.agingRuleFor(BoardStatus(t.status, t.statusCategory));
+    final days = settings.agingUsesBusinessDays
+        ? t.businessDaysInStatus
+        : t.calendarDaysInStatus;
+    return rule.alertEnabled && days >= rule.thresholdDays;
+  }
+
+  List<Ticket> _longestFirst(Iterable<Ticket> tickets) => tickets.toList()
+    ..sort((a, b) {
       final byTime = (b.timeInStatus ?? Duration.zero)
           .compareTo(a.timeInStatus ?? Duration.zero);
       if (byTime != 0) return byTime;
       return a.priorityRank.compareTo(b.priorityRank);
     });
-    return result;
-  }
+
+  List<Ticket> get agingTickets =>
+      _longestFirst(_visibleTickets.where(_isAging));
 
   Map<String, int> get statusCounts {
     final map = <String, int>{};

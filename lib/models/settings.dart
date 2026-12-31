@@ -66,6 +66,9 @@ class AppSettings {
   /// Statuses switched on or off by hand; see [isStatusVisible].
   Map<String, bool> statusVisible;
 
+  /// Tell me with a system notification when something becomes my turn.
+  bool notifications;
+
   /// "system", "light" or "dark".
   String themeMode;
 
@@ -85,6 +88,7 @@ class AppSettings {
     List<StatusAgingRule>? agingRules,
     List<TeamMember>? team,
     Set<String>? hiddenProjectKeys,
+    this.notifications = true,
     this.themeMode = 'system',
     Map<String, bool>? statusVisible,
     Map<String, String>? claudeTargets,
@@ -135,6 +139,7 @@ class AppSettings {
         'team': team.map((m) => m.toJson()).toList(),
         'hidden': hiddenProjectKeys.toList(),
         'statusVisible': statusVisible,
+        'notifications': notifications,
         'theme': themeMode,
         'claudeTargets': claudeTargets,
       });
@@ -158,6 +163,7 @@ class AppSettings {
       hiddenProjectKeys: ((j['hidden'] as List?)?.cast<String>() ?? []).toSet(),
       statusVisible: (j['statusVisible'] as Map?)?.cast<String, bool>() ??
           (j['statuses'] is List ? _fromVisibleList(j['statuses']) : {}),
+      notifications: j['notifications'] ?? true,
       themeMode: j['theme'] ?? 'system',
       claudeTargets: (j['claudeTargets'] as Map?)?.cast<String, String>() ?? {},
     );

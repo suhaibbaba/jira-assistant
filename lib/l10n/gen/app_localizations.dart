@@ -859,6 +859,84 @@ abstract class AppLocalizations {
   /// **'Dismiss this version'**
   String get updateDismissTooltip;
 
+  /// No description provided for @mainNeedsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs you'**
+  String get mainNeedsYou;
+
+  /// No description provided for @mainNeedsYouCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs you · {count}'**
+  String mainNeedsYouCount(int count);
+
+  /// No description provided for @needsYouComments.
+  ///
+  /// In en, this message translates to:
+  /// **'New comments'**
+  String get needsYouComments;
+
+  /// No description provided for @needsYouPullRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull requests'**
+  String get needsYouPullRequests;
+
+  /// No description provided for @needsYouEstimates.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to you'**
+  String get needsYouEstimates;
+
+  /// No description provided for @needsYouAging.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting too long'**
+  String get needsYouAging;
+
+  /// No description provided for @needsYouEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs you right now.'**
+  String get needsYouEmpty;
+
+  /// No description provided for @notifyComment.
+  ///
+  /// In en, this message translates to:
+  /// **'{author} commented on {subject}'**
+  String notifyComment(String author, String subject);
+
+  /// No description provided for @notifyAging.
+  ///
+  /// In en, this message translates to:
+  /// **'{ticket} has been {age} in {status}'**
+  String notifyAging(String ticket, String age, String status);
+
+  /// No description provided for @notifyPullRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'{what}: {pullRequest}'**
+  String notifyPullRequest(String what, String pullRequest);
+
+  /// No description provided for @notifyMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} new things need you'**
+  String notifyMany(int count);
+
+  /// No description provided for @settingsNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get settingsNotifications;
+
+  /// No description provided for @settingsNotificationsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only when it is your turn, and while the app is open'**
+  String get settingsNotificationsHint;
+
   /// No description provided for @mainTickets.
   ///
   /// In en, this message translates to:

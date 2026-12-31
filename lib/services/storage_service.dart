@@ -12,6 +12,7 @@ class StorageService {
   static const _kCache = 'ticket_cache';
   static const _kSeenKeys = 'seen_keys';
   static const _kSeenActivity = 'seen_activity';
+  static const _kTurnLog = 'turn_log';
   static const _kBoardStatuses = 'board_statuses';
   static const _kGithub = 'github_accounts';
 
@@ -67,15 +68,26 @@ class StorageService {
   }
 
   /// When I last opened a ticket (by key) or pull request (by repo#number).
-  Future<void> saveSeenActivity(Map<String, DateTime> seen) async {
+  Future<void> saveSeenActivity(Map<String, DateTime> seen) =>
+      _saveTimes(_kSeenActivity, seen);
+
+  Future<Map<String, DateTime>> loadSeenActivity() =>
+      _loadTimes(_kSeenActivity);
+
+  Future<void> saveTurnLog(Map<String, DateTime> log) =>
+      _saveTimes(_kTurnLog, log);
+
+  Future<Map<String, DateTime>> loadTurnLog() => _loadTimes(_kTurnLog);
+
+  Future<void> _saveTimes(String key, Map<String, DateTime> times) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kSeenActivity,
-        jsonEncode(seen.map((k, v) => MapEntry(k, v.toIso8601String()))));
+    await prefs.setString(key,
+        jsonEncode(times.map((k, v) => MapEntry(k, v.toIso8601String()))));
   }
 
-  Future<Map<String, DateTime>> loadSeenActivity() async {
+  Future<Map<String, DateTime>> _loadTimes(String key) async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_kSeenActivity);
+    final raw = prefs.getString(key);
     if (raw == null) return {};
     try {
       return (jsonDecode(raw) as Map<String, dynamic>)
