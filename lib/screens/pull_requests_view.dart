@@ -27,74 +27,67 @@ class PullRequestsView extends StatelessWidget {
         .toList();
 
     final sections = [
-      (l10n.prSectionReview, AppColors.review, pick(PrRole.reviewRequested)),
-      (
-        l10n.prSectionMineAction,
-        AppColors.danger,
-        pick(PrRole.author, needsMe: true)
-      ),
-      (
-        l10n.prSectionReviewedAction,
-        AppColors.gold,
-        pick(PrRole.reviewed, needsMe: true)
-      ),
-      (
-        l10n.prSectionMineWaiting,
-        AppColors.accent,
-        pick(PrRole.author, needsMe: false)
-      ),
-      (
-        l10n.prSectionReviewedQuiet,
-        AppColors.text3,
-        pick(PrRole.reviewed, needsMe: false)
-      ),
+      (l10n.prSectionReview, pick(PrRole.reviewRequested)),
+      (l10n.prSectionMineAction, pick(PrRole.author, needsMe: true)),
+      (l10n.prSectionReviewedAction, pick(PrRole.reviewed, needsMe: true)),
+      (l10n.prSectionMineWaiting, pick(PrRole.author, needsMe: false)),
+      (l10n.prSectionReviewedQuiet, pick(PrRole.reviewed, needsMe: false)),
     ];
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
-      children: [
-        for (final MapEntry(key: login, value: error)
-            in app.githubErrors.entries)
-          Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-                color: AppColors.warningSurface, borderRadius: AppRadius.br8),
+    final t = DeskTheme.of(context);
+    final rows = <Widget>[
+      for (final MapEntry(key: login, value: error) in app.githubErrors.entries)
+        Padding(
+          padding: EdgeInsets.only(bottom: t.cardGap),
+          child: GlassSurface(
+            borderRadius: t.panelRadius,
+            fill: t.warningFill,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             child: Text(
                 error == GithubError.auth
                     ? l10n.prErrorAuth(login)
                     : l10n.prErrorOther(login),
-                style: TextStyle(fontSize: 12, color: AppColors.warningText)),
+                style: t.button.copyWith(color: t.warning)),
           ),
-        for (final (title, color, prs) in sections)
-          if (prs.isNotEmpty) ...[
-            SectionHeader(title: title, count: prs.length, color: color),
-            const SizedBox(height: 10),
-            for (final pr in prs)
-              PullRequestCard(
-                key: ValueKey(pr.id),
-                pr: pr,
-                seenAt: app.seenAt(pr.id),
-                onOpen: () => app.openPullRequest(pr),
-                onAskClaude: () => askClaudeAboutPullRequest(context, pr),
-                onOpenTicket: app.openInBrowser,
-              ),
-            const SizedBox(height: 10),
-          ],
-        if (all.isEmpty)
+        ),
+      for (final (title, prs) in sections)
+        if (prs.isNotEmpty) ...[
           Padding(
-            padding: const EdgeInsets.only(top: 60),
-            child: Center(
-              child: app.isSyncingPullRequests
-                  ? const CircularProgressIndicator(strokeWidth: 2.5)
-                  : Text(l10n.prEmpty,
-                      style: TextStyle(color: AppColors.text2, fontSize: 14)),
-            ),
+            padding: EdgeInsets.only(bottom: t.cardGap),
+            child: SectionHeader(title: title, count: prs.length),
           ),
-        if (app.pullRequestsTruncated)
-          Center(child: Text(l10n.prTruncated, style: AppTypography.caption)),
-      ],
-    );
+          for (final pr in prs)
+            PullRequestCard(
+              key: ValueKey(pr.id),
+              pr: pr,
+              seenAt: app.seenAt(pr.id),
+              onOpen: () => app.openPullRequest(pr),
+              onAskClaude: () => askClaudeAboutPullRequest(context, pr),
+              onOpenTicket: app.openInBrowser,
+            ),
+          SizedBox(height: t.cardGap),
+        ],
+      if (all.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 60),
+          child: Center(
+            child: app.isSyncingPullRequests
+                ? const CircularProgressIndicator(strokeWidth: 2.5)
+                : Text(l10n.prEmpty,
+                    textAlign: TextAlign.center, style: t.bodySecondary),
+          ),
+        ),
+      if (app.pullRequestsTruncated)
+        Center(child: Text(l10n.prTruncated, style: t.small)),
+    ];
+
+    return VerticalClip(
+        child: ListView.builder(
+      clipBehavior: Clip.none,
+      padding: EdgeInsets.fromLTRB(t.pagePadding, t.gap, t.pagePadding, t.gap),
+      itemCount: rows.length,
+      itemBuilder: (_, i) => rows[i],
+    ));
   }
 }
 
@@ -104,25 +97,33 @@ class _ConnectGithub extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final t = DeskTheme.of(context);
     return Center(
-      child: SizedBox(
-        width: 340,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.prConnectTitle, style: AppTypography.sectionTitle),
-            const SizedBox(height: 6),
-            Text(l10n.prConnectBody,
-                textAlign: TextAlign.center,
-                style: AppTypography.bodySecondary),
-            const SizedBox(height: 16),
-            AppButton(
-              label: l10n.prConnectButton,
-              fullWidth: false,
-              onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const SettingsScreen())),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(t.pagePadding),
+        child: SizedBox(
+          width: 420,
+          child: GlassSurface(
+            borderRadius: t.panelRadius,
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(l10n.prConnectTitle,
+                    textAlign: TextAlign.center, style: t.cardTitle),
+                const SizedBox(height: 8),
+                Text(l10n.prConnectBody,
+                    textAlign: TextAlign.center, style: t.bodySecondary),
+                const SizedBox(height: 20),
+                DeskButton(
+                  label: l10n.prConnectButton,
+                  style: DeskButtonStyle.primary,
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const SettingsScreen())),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -5,6 +5,7 @@ import 'package:triage/models/board_status.dart';
 import 'package:triage/models/ticket.dart';
 import 'package:triage/state/app_state.dart';
 import 'package:triage/theme/app_theme.dart';
+import 'package:triage/widgets/ui/ui.dart';
 
 /// Shows a ticket's status. A click lists the moves Jira allows for it.
 class StatusMenu extends StatefulWidget {
@@ -45,7 +46,7 @@ class _StatusMenuState extends State<StatusMenu> {
             overlay.size.width - below.dx, overlay.size.height - below.dy),
         items: [
           for (final m in moves)
-            PopupMenuItem(value: m, height: 36, child: _MenuRow(m)),
+            PopupMenuItem(value: m, height: 32, child: _MenuRow(m)),
         ],
       );
       if (choice == null) return;
@@ -65,40 +66,26 @@ class _StatusMenuState extends State<StatusMenu> {
 
   @override
   Widget build(BuildContext context) {
-    final t = widget.ticket;
-    final color = AppColors.statusColor(t.status, t.statusCategory);
+    final t = DeskTheme.of(context);
+    final ticket = widget.ticket;
     return Tooltip(
       message: AppLocalizations.of(context).statusChangeTooltip,
-      child: InkWell(
-        onTap: _busy ? null : _open,
-        borderRadius: AppRadius.br5,
-        child: Ink(
-          padding: const EdgeInsets.fromLTRB(8, 3, 4, 3),
-          decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: AppRadius.br5),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(t.status,
-                  style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.text)),
-              const SizedBox(width: 2),
-              SizedBox(
-                width: 14,
-                height: 14,
-                child: _busy
-                    ? Padding(
-                        padding: const EdgeInsets.all(2),
-                        child: CircularProgressIndicator(
-                            strokeWidth: 1.5, color: AppColors.text2))
-                    : Icon(Icons.expand_more, size: 14, color: AppColors.text2),
-              ),
-            ],
-          ),
+      child: DeskButton(
+        label: ticket.status,
+        leading: SizedBox(
+          width: t.dotSize,
+          height: t.dotSize,
+          child: _busy
+              ? CircularProgressIndicator(
+                  strokeWidth: 1.5, color: t.textSecondary)
+              : DecoratedBox(
+                  decoration: BoxDecoration(
+                      color:
+                          t.statusColor(ticket.status, ticket.statusCategory),
+                      shape: BoxShape.circle)),
         ),
+        trailingIcon: Icons.expand_more,
+        onTap: _busy ? null : _open,
       ),
     );
   }
@@ -109,23 +96,26 @@ class _MenuRow extends StatelessWidget {
   const _MenuRow(this.move);
 
   @override
-  Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-                color: AppColors.statusColor(move.to.name, move.to.category),
-                shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 10),
-          Text(move.to.name,
-              style: TextStyle(fontSize: 13, color: AppColors.text)),
-          if (move.needsJira) ...[
-            const SizedBox(width: 8),
-            Icon(Icons.open_in_new, size: 13, color: AppColors.text3),
-          ],
+  Widget build(BuildContext context) {
+    final t = DeskTheme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: t.dotSize,
+          height: t.dotSize,
+          decoration: BoxDecoration(
+              color: t.statusColor(move.to.name, move.to.category),
+              shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 10),
+        Text(move.to.name, style: t.body),
+        if (move.needsJira) ...[
+          const SizedBox(width: 8),
+          Icon(Icons.open_in_new,
+              size: t.smallIconSize, color: t.textSecondary),
         ],
-      );
+      ],
+    );
+  }
 }

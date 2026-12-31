@@ -145,6 +145,12 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get boardTooltipSettings;
 
+  /// No description provided for @boardNewTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'New ticket'**
+  String get boardNewTicket;
+
   /// No description provided for @boardAddDialogTitle.
   ///
   /// In en, this message translates to:
@@ -178,14 +184,20 @@ abstract class AppLocalizations {
   /// No description provided for @boardAddSentByHint.
   ///
   /// In en, this message translates to:
-  /// **'e.g. Product Owner, Sarah…'**
+  /// **'Type a name, or @ to pick from Jira'**
   String get boardAddSentByHint;
 
-  /// No description provided for @boardAddUnknownSender.
+  /// No description provided for @boardAddTicketKeyRequired.
   ///
   /// In en, this message translates to:
-  /// **'Unknown'**
-  String get boardAddUnknownSender;
+  /// **'Enter the ticket key.'**
+  String get boardAddTicketKeyRequired;
+
+  /// No description provided for @boardAddSentByRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter who sent it.'**
+  String get boardAddSentByRequired;
 
   /// No description provided for @boardTicketNotFound.
   ///

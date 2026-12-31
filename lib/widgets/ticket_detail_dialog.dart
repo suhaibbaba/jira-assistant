@@ -43,7 +43,8 @@ class TicketDetailDialog extends StatelessWidget {
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                            color: AppColors.priorityColor(t.priority),
+                            color:
+                                DeskTheme.of(context).priorityColor(t.priority),
                             shape: BoxShape.circle),
                       ),
                       const SizedBox(width: 5),
@@ -104,7 +105,7 @@ class TicketDetailDialog extends StatelessWidget {
                           for (final pr in pullRequests)
                             StatusPill(
                                 label: pr.id,
-                                color: AppColors.review,
+                                color: DeskTheme.of(context).review,
                                 onTap: () => app.openPullRequest(pr)),
                         ],
                       ),

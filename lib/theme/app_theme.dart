@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:triage/theme/app_colors.dart';
 import 'package:triage/theme/app_dimens.dart';
 import 'package:triage/theme/app_typography.dart';
+import 'package:triage/theme/desk_theme.dart';
 
 export 'package:triage/theme/app_colors.dart';
 export 'package:triage/theme/app_dimens.dart';
 export 'package:triage/theme/app_typography.dart';
+export 'package:triage/theme/desk_theme.dart';
 
 /// Builds the theme from the colors [AppColors] has applied.
 ThemeData buildAppTheme() {
@@ -13,6 +15,8 @@ ThemeData buildAppTheme() {
   return ThemeData(
     useMaterial3: true,
     fontFamily: AppTypography.family,
+    fontFamilyFallback: const [AppTypography.bundledFamily],
+    extensions: [AppColors.isDark ? DeskTheme.dark : DeskTheme.light],
     scaffoldBackgroundColor: AppColors.bgContent,
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.accent,

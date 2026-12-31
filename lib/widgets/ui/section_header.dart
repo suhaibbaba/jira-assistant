@@ -1,34 +1,39 @@
-import 'package:flutter/material.dart';
-import 'package:triage/theme/app_theme.dart';
+import 'package:flutter/widgets.dart';
+import 'package:triage/theme/desk_theme.dart';
+import 'package:triage/widgets/ui/glass_surface.dart';
 
+/// A large heading with a count, above a list of cards.
 class SectionHeader extends StatelessWidget {
   final String title;
   final int count;
-  final Color color;
 
-  const SectionHeader({
-    super.key,
-    required this.title,
-    required this.count,
-    required this.color,
-  });
+  const SectionHeader({super.key, required this.title, required this.count});
 
   @override
   Widget build(BuildContext context) {
+    final t = DeskTheme.of(context);
     return Row(
       children: [
-        Container(
-            width: 9,
-            height: 9,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        Flexible(
+          child: Semantics(
+            header: true,
+            child: Text(title, style: t.heading),
+          ),
+        ),
         const SizedBox(width: 8),
-        Flexible(child: Text(title, style: AppTypography.sectionTitle)),
-        const SizedBox(width: 8),
-        Text('$count',
-            style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: AppColors.text3)),
+        GlassSurface(
+          borderRadius: BorderRadius.circular(t.pillHeight / 2),
+          child: Container(
+            constraints: BoxConstraints(
+                minHeight: t.pillHeight, minWidth: t.pillHeight + 8),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Text('$count', style: t.pill),
+            ),
+          ),
+        ),
       ],
     );
   }

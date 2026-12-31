@@ -30,6 +30,18 @@ flutter:
     - assets/brand/app_logo.png
     - assets/brand/codesonix_wide.png
     - assets/brand/codesonix_wide_dark.jpg
+    - assets/fonts/Inter-LICENSE.txt
+  fonts:
+    # Windows has no SF Pro; macOS uses its own system font.
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
   generate: true
 
 msix_config:

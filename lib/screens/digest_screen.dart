@@ -66,14 +66,12 @@ class DigestScreen extends StatelessWidget {
             ),
           ),
           if (aging.isNotEmpty) ...[
-            _sectionHeader(
-                l10n.digestSectionAging, aging.length, AppColors.gold),
+            _sectionHeader(l10n.digestSectionAging, aging.length),
             for (final t in aging) TicketTile(ticket: t, showAgePill: true),
             const SizedBox(height: 18),
           ],
           if (newTickets.isNotEmpty) ...[
-            _sectionHeader(l10n.digestSectionNew, newTickets.length,
-                AppColors.statusColor('New')),
+            _sectionHeader(l10n.digestSectionNew, newTickets.length),
             for (final t in newTickets) TicketTile(ticket: t),
           ],
           const SizedBox(height: 12),
@@ -85,8 +83,8 @@ class DigestScreen extends StatelessWidget {
     );
   }
 
-  Widget _sectionHeader(String title, int count, Color color) => Padding(
+  Widget _sectionHeader(String title, int count) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: SectionHeader(title: title, count: count, color: color),
+        child: SectionHeader(title: title, count: count),
       );
 }

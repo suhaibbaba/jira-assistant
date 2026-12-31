@@ -24,7 +24,7 @@ class PullRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final pills = _pills(l10n);
+    final t = DeskTheme.of(context);
     final comment = pr.latestWaitingComment(seenAt);
 
     return AppCard(
@@ -32,51 +32,47 @@ class PullRequestCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(pr.id,
-                        style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.text2)),
-                    for (final key in pr.ticketKeys)
-                      KeyChip(label: key, onTap: () => onOpenTicket(key)),
-                  ],
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: t.controlHeight),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      for (final key in pr.ticketKeys)
+                        KeyChip(label: key, onTap: () => onOpenTicket(key)),
+                      Text(pr.id, style: t.bodySecondary),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Text(pr.updatedLabel,
-                  style: TextStyle(fontSize: 11, color: AppColors.text3)),
-            ],
+                const SizedBox(width: 12),
+                Text(pr.updatedLabel, style: t.bodySecondary),
+              ],
+            ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 5),
           Text(pr.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.cardSummary),
-          const SizedBox(height: 4),
+              maxLines: 2, overflow: TextOverflow.ellipsis, style: t.cardTitle),
+          const SizedBox(height: 5),
           Text(
               '${l10n.prMeta(pr.author, pr.branch, pr.baseBranch)}   '
               '${l10n.prSize(pr.additions, pr.deletions, pr.changedFiles)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: AppColors.text2)),
+              style: t.bodySecondary),
           if (comment != null) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 5),
             CommentPreview(l10n.commentPreview(
                 comment.author, shortAgo(comment.createdAt), comment.text)),
           ],
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
-                child: Wrap(spacing: 6, runSpacing: 4, children: pills),
+                child:
+                    Wrap(spacing: 8, runSpacing: 8, children: _pills(l10n, t)),
               ),
               const SizedBox(width: 8),
               AskClaudeButton(label: l10n.claudeAsk, onTap: onAskClaude),
@@ -87,41 +83,40 @@ class PullRequestCard extends StatelessWidget {
     );
   }
 
-  List<Widget> _pills(AppLocalizations l10n) {
+  List<Widget> _pills(AppLocalizations l10n, DeskTheme t) {
     final flags = pr.flags(seenAt: seenAt);
     final pills = [
       for (final f in flags)
         switch (f) {
-          PrFlag.reviewRequested => StatusPill(
-              label: l10n.prFlagReviewRequested, color: AppColors.review),
-          PrFlag.changesRequested => StatusPill(
-              label: l10n.prFlagChangesRequested, color: AppColors.errorText),
+          PrFlag.reviewRequested =>
+            StatusPill(label: l10n.prFlagReviewRequested, color: t.review),
+          PrFlag.changesRequested =>
+            StatusPill(label: l10n.prFlagChangesRequested, color: t.danger),
           PrFlag.openThreads => StatusPill(
               label: l10n.prFlagOpenThreads(pr.threadsWaitingForMe.length),
-              color: AppColors.warningText),
+              color: t.warning),
           PrFlag.newComments => StatusPill(
               label: l10n.prFlagNewComments(pr.newComments(seenAt).length),
-              color: AppColors.accent),
-          PrFlag.checksFailing => StatusPill(
-              label: l10n.prFlagChecksFailing, color: AppColors.errorText),
+              color: t.accent),
+          PrFlag.checksFailing =>
+            StatusPill(label: l10n.prFlagChecksFailing, color: t.danger),
           PrFlag.conflicts =>
-            StatusPill(label: l10n.prFlagConflicts, color: AppColors.errorText),
+            StatusPill(label: l10n.prFlagConflicts, color: t.danger),
           PrFlag.updatedSinceReview =>
-            StatusPill(label: l10n.prFlagUpdated, color: AppColors.review),
+            StatusPill(label: l10n.prFlagUpdated, color: t.review),
           PrFlag.readyToMerge =>
-            StatusPill(label: l10n.prFlagReady, color: AppColors.successText),
+            StatusPill(label: l10n.prFlagReady, color: t.success),
         },
       if (pr.isDraft)
-        StatusPill(label: l10n.prStateDraft, color: AppColors.text2),
+        StatusPill(label: l10n.prStateDraft, color: t.textSecondary),
       if (pr.checksRunning)
-        StatusPill(label: l10n.prStateChecksRunning, color: AppColors.text2),
+        StatusPill(label: l10n.prStateChecksRunning, color: t.textSecondary),
     ];
     if (pills.isNotEmpty) return pills;
     return [
       pr.reviewDecision == 'APPROVED'
-          ? StatusPill(
-              label: l10n.prStateApproved, color: AppColors.successText)
-          : StatusPill(label: l10n.prStateWaiting, color: AppColors.text2),
+          ? StatusPill(label: l10n.prStateApproved, color: t.success)
+          : StatusPill(label: l10n.prStateWaiting, color: t.textSecondary),
     ];
   }
 }

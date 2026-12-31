@@ -1,18 +1,20 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:triage/theme/app_colors.dart';
 
 class AppTypography {
-  /// Button styles don't inherit the theme's font, so they name it.
-  static const family = '.SF Pro Text';
+  /// The font in assets/fonts, for systems without SF Pro.
+  static const bundledFamily = 'Inter';
+
+  static String get family => defaultTargetPlatform == TargetPlatform.macOS
+      ? '.AppleSystemUIFont'
+      : bundledFamily;
 
   static TextStyle get heading => TextStyle(
       fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.text);
 
   static TextStyle get appBarTitle =>
       TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
-
-  static TextStyle get sectionTitle =>
-      TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
 
   static TextStyle get toolbarTitle =>
       TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
@@ -33,12 +35,6 @@ class AppTypography {
       fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.text3);
 
   static TextStyle get body => TextStyle(fontSize: 13);
-
-  static TextStyle get cardSummary => TextStyle(
-      fontSize: 13,
-      fontWeight: FontWeight.w500,
-      height: 1.35,
-      color: AppColors.text);
 
   static TextStyle get bodyLong =>
       TextStyle(fontSize: 12, height: 1.45, color: AppColors.textBody);

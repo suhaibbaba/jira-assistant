@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:triage/theme/app_theme.dart';
 
-InputDecoration appInputDecoration({String? label, String? hint}) {
+InputDecoration appInputDecoration(
+    {String? label, String? hint, String? errorText}) {
   return InputDecoration(
     labelText: label,
     hintText: hint,
+    errorText: errorText,
+    errorStyle: TextStyle(fontSize: 12, color: AppColors.errorText),
     labelStyle: TextStyle(fontSize: 12, color: AppColors.text2),
     hintStyle: TextStyle(fontSize: 12, color: AppColors.text3),
     isDense: true,
@@ -19,14 +22,24 @@ InputDecoration appInputDecoration({String? label, String? hint}) {
       borderRadius: AppRadius.br8,
       borderSide: BorderSide(color: AppColors.accent, width: 2),
     ),
+    errorBorder: OutlineInputBorder(
+      borderRadius: AppRadius.br8,
+      borderSide: BorderSide(color: AppColors.errorText, width: 1.5),
+    ),
+    focusedErrorBorder: OutlineInputBorder(
+      borderRadius: AppRadius.br8,
+      borderSide: BorderSide(color: AppColors.errorText, width: 2),
+    ),
     border: const OutlineInputBorder(borderRadius: AppRadius.br8),
   );
 }
 
 class AppTextField extends StatelessWidget {
   final TextEditingController? controller;
+  final FocusNode? focusNode;
   final String? label;
   final String? hint;
+  final String? errorText;
   final bool labelAbove;
   final bool obscure;
   final bool autofocus;
@@ -37,8 +50,10 @@ class AppTextField extends StatelessWidget {
   const AppTextField({
     super.key,
     this.controller,
+    this.focusNode,
     this.label,
     this.hint,
+    this.errorText,
     this.labelAbove = false,
     this.obscure = false,
     this.autofocus = false,
@@ -51,6 +66,7 @@ class AppTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     final field = TextField(
       controller: controller,
+      focusNode: focusNode,
       obscureText: obscure,
       autofocus: autofocus,
       keyboardType: keyboardType,
@@ -60,6 +76,7 @@ class AppTextField extends StatelessWidget {
       decoration: appInputDecoration(
         label: labelAbove ? null : label,
         hint: hint,
+        errorText: errorText,
       ),
     );
 

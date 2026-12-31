@@ -198,7 +198,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               width: 7,
               height: 7,
               decoration: BoxDecoration(
-                  color: AppColors.statusColor(status.name, status.category),
+                  color: DeskTheme.of(context)
+                      .statusColor(status.name, status.category),
                   shape: BoxShape.circle)),
           const SizedBox(width: 10),
           Expanded(
@@ -344,7 +345,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             height: 20,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-                color: AppColors.avatarColor(m.name), shape: BoxShape.circle),
+                color: DeskTheme.of(context).avatar, shape: BoxShape.circle),
             child: Text(_initials(m.name),
                 style: const TextStyle(
                     fontSize: 8,

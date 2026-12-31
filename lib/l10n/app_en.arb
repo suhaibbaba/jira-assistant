@@ -16,13 +16,15 @@
   "boardTooltipMorningDigest": "Morning digest",
   "boardTooltipAddAttention": "Add ticket that needs attention",
   "boardTooltipSettings": "Settings",
+  "boardNewTicket": "New ticket",
   "boardAddDialogTitle": "Needs attention",
   "boardAddDialogHint": "Add a ticket someone sent you (e.g. for an estimate). The time is recorded automatically.",
   "boardAddTicketKeyLabel": "Ticket key",
   "boardAddTicketKeyHint": "PAY-123",
   "boardAddSentByLabel": "Sent by",
-  "boardAddSentByHint": "e.g. Product Owner, Sarah…",
-  "boardAddUnknownSender": "Unknown",
+  "boardAddSentByHint": "Type a name, or @ to pick from Jira",
+  "boardAddTicketKeyRequired": "Enter the ticket key.",
+  "boardAddSentByRequired": "Enter who sent it.",
   "boardTicketNotFound": "Could not find ticket \"{key}\".",
   "@boardTicketNotFound": {
     "placeholders": {

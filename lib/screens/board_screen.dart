@@ -4,8 +4,8 @@ import 'package:triage/config/app_info.dart';
 import 'package:triage/l10n/gen/app_localizations.dart';
 import 'package:triage/state/app_state.dart';
 import 'package:triage/models/ticket.dart';
-import 'package:triage/models/board_status.dart';
 import 'package:triage/theme/app_theme.dart';
+import 'package:triage/widgets/person_field.dart';
 import 'package:triage/widgets/sidebar.dart';
 import 'package:triage/widgets/ticket_tile.dart';
 import 'package:triage/widgets/ui/ui.dart';
@@ -19,149 +19,263 @@ class BoardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = DeskTheme.of(context);
     final view = context.select<AppState, MainView>((app) => app.view);
     return Scaffold(
-      backgroundColor: AppColors.bgContent,
-      body: Column(
-        children: [
-          const _Toolbar(),
-          const _UpdateBar(),
-          const _ConnectionBar(),
-          Expanded(
-            child: view == MainView.pullRequests
-                ? const PullRequestsView()
-                : const Row(
-                    children: [
-                      Sidebar(),
-                      Expanded(child: _Board()),
-                    ],
+      backgroundColor: t.pageBase,
+      body: GlassBackground(
+        child: Center(
+          child: ConstrainedBox(
+            constraints:
+                BoxConstraints(maxWidth: t.maxContentWidth + t.pagePadding * 2),
+            child: Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                      t.pagePadding, t.pagePadding, t.pagePadding, 0),
+                  child: const Column(
+                    children: [_TopBar(), _UpdateBar(), _ConnectionBar()],
                   ),
+                ),
+                // The lists reach the window edges and pad themselves, so
+                // that the card shadows are not cut off.
+                Expanded(
+                  child: view == MainView.pullRequests
+                      ? const PullRequestsView()
+                      : const _TicketsView(),
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _Toolbar extends StatelessWidget {
-  const _Toolbar();
+class _TopBar extends StatelessWidget {
+  const _TopBar();
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final l10n = AppLocalizations.of(context);
+    final t = DeskTheme.of(context);
     void open(Widget screen) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
-    return Container(
-      height: 56,
-      color: AppColors.header,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          Image.asset(AppInfo.logoAsset, width: 32, height: 32),
-          const SizedBox(width: 10),
-          Text(AppInfo.appNameFull,
-              style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.onHeader)),
-          const SizedBox(width: 18),
-          AppSegmentedControl(
-            onHeader: true,
-            options: [
-              l10n.mainTickets,
-              app.pullRequestsNeedingMe == 0
-                  ? l10n.mainPullRequests
-                  : l10n.mainPullRequestsCount(app.pullRequestsNeedingMe),
-            ],
-            selectedIndex: app.view.index,
-            onSelect: (i) => app.setView(MainView.values[i]),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: _SyncButton(app: app),
+    return SizedBox(
+      width: double.infinity,
+      child: GlassSurface(
+        borderRadius: t.barRadius,
+        padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+        // Two groups pushed apart; the second one moves to its own line when
+        // the window is narrow.
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 20,
+          runSpacing: 10,
+          children: [
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 20,
+              runSpacing: 10,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                          color: t.accent, borderRadius: t.rowRadius),
+                      child: Image.asset(AppInfo.logoAsset,
+                          excludeFromSemantics: true),
+                    ),
+                    const SizedBox(width: 9),
+                    Text(AppInfo.appNameFull, style: t.appTitle),
+                  ],
+                ),
+                AppSegmentedControl(
+                  options: [
+                    l10n.mainTickets,
+                    app.pullRequestsNeedingMe == 0
+                        ? l10n.mainPullRequests
+                        : l10n.mainPullRequestsCount(app.pullRequestsNeedingMe),
+                  ],
+                  selectedIndex: app.view.index,
+                  onSelect: (i) => app.setView(MainView.values[i]),
+                ),
+              ],
             ),
-          ),
-          HeaderIconButton(
-              icon: Icons.add,
-              tooltip: l10n.boardTooltipAddAttention,
-              onTap: () => _showAddDialog(context)),
-          HeaderIconButton(
-              icon: Icons.wb_sunny_outlined,
-              tooltip: l10n.boardTooltipMorningDigest,
-              onTap: () => open(const DigestScreen())),
-          HeaderIconButton(
-              icon: Icons.timer_outlined,
-              tooltip: l10n.boardTooltipTimeTracking,
-              onTap: () => open(const TimeScreen())),
-          HeaderIconButton(
-              icon: AppColors.isDark
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
-              tooltip:
-                  AppColors.isDark ? l10n.themeUseLight : l10n.themeUseDark,
-              onTap: () =>
-                  app.setThemeMode(AppColors.isDark ? 'light' : 'dark')),
-          HeaderIconButton(
-              icon: Icons.settings_outlined,
-              tooltip: l10n.boardTooltipSettings,
-              onTap: () => open(const SettingsScreen())),
-        ],
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 10,
+              children: [
+                _SyncButton(app: app),
+                Tooltip(
+                  message: l10n.boardTooltipAddAttention,
+                  child: DeskButton(
+                    label: l10n.boardNewTicket,
+                    icon: Icons.add,
+                    style: DeskButtonStyle.primary,
+                    onTap: () => _showAddDialog(context),
+                  ),
+                ),
+                DeskIconButton(
+                    icon: AppColors.isDark
+                        ? Icons.light_mode_outlined
+                        : Icons.dark_mode_outlined,
+                    tooltip: AppColors.isDark
+                        ? l10n.themeUseLight
+                        : l10n.themeUseDark,
+                    onTap: () =>
+                        app.setThemeMode(AppColors.isDark ? 'light' : 'dark')),
+                DeskIconButton(
+                    icon: Icons.today_outlined,
+                    tooltip: l10n.boardTooltipMorningDigest,
+                    onTap: () => open(const DigestScreen())),
+                DeskIconButton(
+                    icon: Icons.timer_outlined,
+                    tooltip: l10n.boardTooltipTimeTracking,
+                    onTap: () => open(const TimeScreen())),
+                DeskIconButton(
+                    icon: Icons.settings_outlined,
+                    tooltip: l10n.boardTooltipSettings,
+                    onTap: () => open(const SettingsScreen())),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  void _showAddDialog(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final keyController = TextEditingController();
-    final byController = TextEditingController();
-    showAppDialog(
+  Future<void> _showAddDialog(BuildContext context) async {
+    final entry = await showDialog<({String key, String sender})>(
       context: context,
-      title: l10n.boardAddDialogTitle,
+      builder: (_) => const _AddAttentionDialog(),
+    );
+    if (entry == null || !context.mounted) return;
+    final ok =
+        await context.read<AppState>().addAttention(entry.key, entry.sender);
+    if (context.mounted && !ok) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              AppLocalizations.of(context).boardTicketNotFound(entry.key))));
+    }
+  }
+}
+
+/// Asks for a ticket and who sent it. Both are needed before it can be added.
+class _AddAttentionDialog extends StatefulWidget {
+  const _AddAttentionDialog();
+
+  @override
+  State<_AddAttentionDialog> createState() => _AddAttentionDialogState();
+}
+
+class _AddAttentionDialogState extends State<_AddAttentionDialog> {
+  final _key = TextEditingController();
+  final _sender = TextEditingController();
+
+  /// Fields that were left or changed; only those may show an error.
+  final _touched = <TextEditingController>{};
+
+  @override
+  void initState() {
+    super.initState();
+    for (final field in [_key, _sender]) {
+      var before = '';
+      field.addListener(() {
+        if (field.text == before) return;
+        before = field.text;
+        // A lone "@" is someone about to pick a person, not a mistake yet.
+        setState(() => field.text.trim() == '@'
+            ? _touched.remove(field)
+            : _touched.add(field));
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _key.dispose();
+    _sender.dispose();
+    super.dispose();
+  }
+
+  bool _isEmpty(TextEditingController field) =>
+      PersonField.nameIn(field.text).isEmpty;
+
+  bool get _complete => !_isEmpty(_key) && !_isEmpty(_sender);
+
+  String? _errorFor(TextEditingController field, String error) =>
+      _touched.contains(field) && _isEmpty(field) ? error : null;
+
+  void _submit() {
+    if (!_complete) {
+      setState(() => _touched.addAll([_key, _sender]));
+      return;
+    }
+    Navigator.of(context)
+        .pop((key: _key.text.trim(), sender: PersonField.nameIn(_sender.text)));
+  }
+
+  /// Marks [field] as touched once the cursor leaves it.
+  Widget _watch(TextEditingController field, Widget child) => Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (focused) {
+          if (!focused) setState(() => _touched.add(field));
+        },
+        child: child,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.boardAddDialogTitle, style: AppTypography.dialogTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           DialogHint(l10n.boardAddDialogHint),
           const SizedBox(height: 12),
-          AppTextField(
-            controller: keyController,
-            label: l10n.boardAddTicketKeyLabel,
-            hint: l10n.boardAddTicketKeyHint,
-            labelAbove: true,
-            autofocus: true,
-            textCapitalization: TextCapitalization.characters,
+          _watch(
+            _key,
+            AppTextField(
+              controller: _key,
+              label: l10n.boardAddTicketKeyLabel,
+              hint: l10n.boardAddTicketKeyHint,
+              labelAbove: true,
+              autofocus: true,
+              textCapitalization: TextCapitalization.characters,
+              errorText: _errorFor(_key, l10n.boardAddTicketKeyRequired),
+              onSubmitted: (_) => _submit(),
+            ),
           ),
           const SizedBox(height: 14),
-          AppTextField(
-            controller: byController,
-            label: l10n.boardAddSentByLabel,
-            hint: l10n.boardAddSentByHint,
-            labelAbove: true,
+          _watch(
+            _sender,
+            PersonField(
+              controller: _sender,
+              label: l10n.boardAddSentByLabel,
+              errorText: _errorFor(_sender, l10n.boardAddSentByRequired),
+              onSubmitted: _submit,
+            ),
           ),
         ],
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+            onPressed: () => Navigator.of(context).pop(),
             child: Text(l10n.commonCancel)),
         FilledButton(
-          onPressed: () async {
-            final key = keyController.text.trim();
-            final by = byController.text.trim();
-            Navigator.of(context, rootNavigator: true).pop();
-            if (key.isEmpty) return;
-            final ok = await context.read<AppState>().addAttention(
-                key, by.isEmpty ? l10n.boardAddUnknownSender : by);
-            if (context.mounted && !ok) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(l10n.boardTicketNotFound(key))));
-            }
-          },
-          child: Text(l10n.commonAdd),
-        ),
+            onPressed: _complete ? _submit : null, child: Text(l10n.commonAdd)),
       ],
     );
   }
@@ -184,23 +298,100 @@ class _SyncButton extends StatelessWidget {
       return l10n.boardSyncedHoursAgo(d.inHours);
     }
 
-    return TextButton.icon(
-      onPressed: busy ? null : app.sync,
-      icon: busy
-          ? SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(
-                  strokeWidth: 2, color: AppColors.headerMuted))
-          : const Icon(Icons.sync, size: 17),
-      label: Text(l10n.boardSyncedLabel(when()),
-          maxLines: 1, overflow: TextOverflow.ellipsis),
-      style: TextButton.styleFrom(
-        foregroundColor: AppColors.headerMuted,
-        disabledForegroundColor: AppColors.headerMuted,
-        textStyle:
-            const TextStyle(fontFamily: AppTypography.family, fontSize: 12),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.br8),
+    final t = DeskTheme.of(context);
+    final radius = BorderRadius.circular(t.controlHeight / 2);
+    return Semantics(
+      button: true,
+      child: DeskPressable(
+        onTap: busy ? null : app.sync,
+        borderRadius: radius,
+        builder: (context, hovered) => Container(
+          constraints: BoxConstraints(minHeight: t.controlHeight),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: t.iconSize,
+                height: t.iconSize,
+                child: busy
+                    ? Padding(
+                        padding: const EdgeInsets.all(2),
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: t.textSecondary))
+                    : Icon(Icons.sync,
+                        size: t.iconSize,
+                        color: hovered ? t.accent : t.textSecondary),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(l10n.boardSyncedLabel(when()),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: hovered ? t.body : t.bodySecondary),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A one-line message under the top bar.
+class _Banner extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final Color color;
+  final Color? fill;
+  final VoidCallback? onTap;
+  final Widget? action;
+
+  const _Banner({
+    required this.icon,
+    required this.text,
+    required this.color,
+    this.fill,
+    this.onTap,
+    this.action,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = DeskTheme.of(context);
+    final message = Container(
+      constraints: BoxConstraints(minHeight: t.controlHeight),
+      child: Row(
+        children: [
+          Icon(icon, size: t.iconSize, color: color),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: t.button.copyWith(color: color))),
+        ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: GlassSurface(
+        borderRadius: t.panelRadius,
+        fill: fill,
+        padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: onTap == null
+                  ? message
+                  : Semantics(
+                      button: true,
+                      child: DeskPressable(
+                        onTap: onTap,
+                        borderRadius: t.rowRadius,
+                        builder: (_, __) => message,
+                      ),
+                    ),
+            ),
+            if (action != null) ...[const SizedBox(width: 12), action!],
+          ],
+        ),
       ),
     );
   }
@@ -228,42 +419,15 @@ class _UpdateBar extends StatelessWidget {
       label = l10n.updateBanner(update.version);
     }
     final canClick = !app.isInstallingUpdate && !app.isDownloadingUpdate;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.accentSoft,
-        border:
-            Border(bottom: BorderSide(color: AppColors.separator, width: 0.5)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: MouseRegion(
-              cursor: canClick ? SystemMouseCursors.click : MouseCursor.defer,
-              child: GestureDetector(
-                onTap: canClick ? () => app.installUpdate() : null,
-                child: Text(label,
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.accent)),
-              ),
-            ),
-          ),
-          Tooltip(
-            message: l10n.updateDismissTooltip,
-            child: InkWell(
-              onTap: () => app.dismissUpdate(),
-              borderRadius: BorderRadius.circular(4),
-              child: Padding(
-                padding: EdgeInsets.all(2),
-                child: Icon(Icons.close, size: 14, color: AppColors.text2),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return _Banner(
+      icon: Icons.system_update_alt_outlined,
+      text: label,
+      color: DeskTheme.of(context).accent,
+      onTap: canClick ? () => app.installUpdate() : null,
+      action: DeskIconButton(
+          icon: Icons.close,
+          tooltip: l10n.updateDismissTooltip,
+          onTap: () => app.dismissUpdate()),
     );
   }
 }
@@ -279,123 +443,140 @@ class _ConnectionBar extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final isAuth = app.conn == ConnState.authError;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-      color: isAuth ? AppColors.errorSurface : AppColors.warningSurface,
-      child: Row(
-        children: [
-          Text(isAuth ? '🔒 ' : '⚠️ '),
-          Expanded(
-            child: Text(
-              isAuth
-                  ? l10n.boardConnAuthExpired
-                  : (app.statusMessage ?? l10n.boardConnOffline),
-              style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: isAuth ? AppColors.errorText : AppColors.warningText),
-            ),
-          ),
-          if (isAuth)
-            TextButton(
-              onPressed: () => app.signOut(),
-              child: Text(l10n.boardConnReconnect,
-                  style: const TextStyle(fontSize: 12)),
-            ),
-        ],
-      ),
+    final t = DeskTheme.of(context);
+    return _Banner(
+      icon: isAuth ? Icons.lock_outline : Icons.cloud_off_outlined,
+      text: isAuth
+          ? l10n.boardConnAuthExpired
+          : (app.statusMessage ?? l10n.boardConnOffline),
+      color: isAuth ? t.danger : t.warning,
+      fill: isAuth ? t.dangerFill : t.warningFill,
+      action: isAuth
+          ? DeskButton(
+              label: l10n.boardConnReconnect, onTap: () => app.signOut())
+          : null,
     );
   }
 }
 
+class _TicketsView extends StatelessWidget {
+  const _TicketsView();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = DeskTheme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide =
+            constraints.maxWidth - t.pagePadding * 2 >= t.wideBreakpoint;
+        // On a narrow window the filters scroll away with the list; fixed
+        // above it they would leave no room for tickets.
+        if (!wide) return const _Board(filtersOnTop: true);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding:
+                  EdgeInsets.fromLTRB(t.pagePadding, t.gap, 0, t.pagePadding),
+              child: SizedBox(width: t.filtersWidth, child: const Sidebar()),
+            ),
+            const Expanded(child: _Board()),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// All tickets by status, in one scroll view that only builds what shows.
 class _Board extends StatelessWidget {
-  const _Board();
+  final bool filtersOnTop;
+  const _Board({this.filtersOnTop = false});
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final l10n = AppLocalizations.of(context);
+    final t = DeskTheme.of(context);
     final grouped = app.groupedByStatus;
+    final attention = grouped['Needs Attention'];
 
     final sections = [
       for (final s in app.statuses)
         if (grouped.containsKey(s.name)) s,
     ];
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
-      children: [
-        if (grouped['Needs Attention'] != null)
-          _StatusSection(
-            status: const BoardStatus('Needs Attention', ''),
-            tickets: grouped['Needs Attention']!,
-            draggable: false,
+    Widget padded(Widget sliver, {double bottom = 0}) => SliverPadding(
+          padding: EdgeInsets.fromLTRB(t.gap, 0, t.pagePadding, bottom),
+          sliver: sliver,
+        );
+    Widget header(String title, int count) => padded(
+          SliverToBoxAdapter(child: SectionHeader(title: title, count: count)),
+          bottom: t.cardGap,
+        );
+
+    return VerticalClip(
+        child: CustomScrollView(
+      clipBehavior: Clip.none,
+      slivers: [
+        SliverToBoxAdapter(child: SizedBox(height: t.gap)),
+        if (filtersOnTop)
+          padded(const SliverToBoxAdapter(child: Sidebar()), bottom: t.gap),
+        if (attention != null) ...[
+          header(l10n.statusNeedsAttention, attention.length),
+          padded(
+            SliverList.builder(
+              itemCount: attention.length,
+              itemBuilder: (_, i) =>
+                  TicketTile(ticket: attention[i], alignWithDraggable: true),
+            ),
+            bottom: t.cardGap,
           ),
-        for (final s in sections)
-          _StatusSection(status: s, tickets: grouped[s.name]!),
-        if (sections.isEmpty && grouped['Needs Attention'] == null)
-          Padding(
-            padding: const EdgeInsets.only(top: 60),
-            child: Center(
-              child: Text(l10n.boardNoTicketsMatch,
-                  style: TextStyle(color: AppColors.text3, fontSize: 14)),
+        ],
+        for (final s in sections) ...[
+          header(s.name, grouped[s.name]!.length),
+          padded(
+            _ReorderableTickets(
+                key: ValueKey(s.name),
+                status: s.name,
+                tickets: grouped[s.name]!),
+            bottom: t.cardGap,
+          ),
+        ],
+        if (sections.isEmpty && attention == null)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 60),
+              child: Center(
+                child: Text(l10n.boardNoTicketsMatch, style: t.bodySecondary),
+              ),
             ),
           ),
       ],
-    );
+    ));
   }
 }
 
-class _StatusSection extends StatelessWidget {
-  final BoardStatus status;
+class _ReorderableTickets extends StatelessWidget {
+  final String status;
   final List<Ticket> tickets;
-  final bool draggable;
 
-  const _StatusSection({
-    required this.status,
-    required this.tickets,
-    this.draggable = true,
-  });
+  const _ReorderableTickets(
+      {super.key, required this.status, required this.tickets});
 
   @override
-  Widget build(BuildContext context) {
-    final app = context.read<AppState>();
-    final l10n = AppLocalizations.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SectionHeader(
-            title: status.name == 'Needs Attention'
-                ? l10n.statusNeedsAttention
-                : status.name,
-            count: tickets.length,
-            color: AppColors.statusColor(status.name, status.category),
-          ),
-          const SizedBox(height: 10),
-          if (draggable)
-            ReorderableListView(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              buildDefaultDragHandles: false,
-              onReorderItem: (oldIndex, newIndex) {
-                final list = [...tickets];
-                list.insert(newIndex, list.removeAt(oldIndex));
-                app.reorderWithin(status.name, list);
-              },
-              children: [
-                for (final (i, t) in tickets.indexed)
-                  TicketTile(key: ValueKey(t.key), ticket: t, dragIndex: i),
-              ],
-            )
-          else
-            for (final t in tickets)
-              TicketTile(ticket: t, alignWithDraggable: true),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SliverReorderableList(
+        itemCount: tickets.length,
+        itemBuilder: (_, i) => TicketTile(
+            key: ValueKey(tickets[i].key), ticket: tickets[i], dragIndex: i),
+        // A dragged card is lifted out of the page, so it brings the Material
+        // its text and buttons need.
+        proxyDecorator: (child, _, __) =>
+            Material(type: MaterialType.transparency, child: child),
+        onReorderItem: (oldIndex, newIndex) {
+          final list = [...tickets];
+          list.insert(newIndex, list.removeAt(oldIndex));
+          context.read<AppState>().reorderWithin(status, list);
+        },
+      );
 }

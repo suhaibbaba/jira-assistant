@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:triage/theme/app_theme.dart';
+import 'package:triage/widgets/ui/app_button.dart';
+import 'package:triage/widgets/ui/glass_surface.dart';
 
 class StatusPill extends StatelessWidget {
   final String label;
@@ -11,18 +13,26 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pill = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12), borderRadius: AppRadius.br5),
-      child: Text(label,
-          style: TextStyle(
-              fontSize: 11, fontWeight: FontWeight.w600, color: color)),
-    );
-    if (onTap == null) return pill;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(onTap: onTap, child: pill),
+    final t = DeskTheme.of(context);
+    final radius = BorderRadius.circular(t.pillHeight / 2);
+    Widget pill(bool hovered) => Container(
+          constraints: BoxConstraints(minHeight: t.pillHeight),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+              color: color.withValues(alpha: hovered ? 0.18 : 0.1),
+              borderRadius: radius),
+          child: Text(label, style: t.pill.copyWith(color: color)),
+        );
+    if (onTap == null) return pill(false);
+    return Semantics(
+      button: true,
+      child: DeskPressable(
+        onTap: onTap,
+        borderRadius: radius,
+        hitPadding: EdgeInsets.symmetric(
+            vertical: (t.controlHeight - t.pillHeight) / 2),
+        builder: (_, hovered) => pill(hovered),
+      ),
     );
   }
 }
@@ -33,20 +43,24 @@ class CommentPreview extends StatelessWidget {
   const CommentPreview(this.text, {super.key});
 
   @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          Icon(Icons.chat_bubble_outline, size: 12, color: AppColors.text3),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              text.replaceAll(RegExp(r'\s+'), ' '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: AppColors.text2),
-            ),
+  Widget build(BuildContext context) {
+    final t = DeskTheme.of(context);
+    return Row(
+      children: [
+        Icon(Icons.chat_bubble_outline,
+            size: t.smallIconSize, color: t.textSecondary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text.replaceAll(RegExp(r'\s+'), ' '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: t.bodySecondary,
           ),
-        ],
-      );
+        ),
+      ],
+    );
+  }
 }
 
 class AskClaudeButton extends StatelessWidget {
@@ -55,22 +69,11 @@ class AskClaudeButton extends StatelessWidget {
   const AskClaudeButton({super.key, required this.label, required this.onTap});
 
   @override
-  Widget build(BuildContext context) => TextButton.icon(
-        onPressed: onTap,
-        icon: const Icon(Icons.auto_awesome, size: 14),
-        label: Text(label),
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.claude,
-          backgroundColor: AppColors.claude.withValues(alpha: 0.12),
-          textStyle: const TextStyle(
-              fontFamily: AppTypography.family,
-              fontSize: 12,
-              fontWeight: FontWeight.w600),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          minimumSize: const Size(0, 28),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          shape: const RoundedRectangleBorder(borderRadius: AppRadius.br6),
-        ),
+  Widget build(BuildContext context) => DeskButton(
+        label: label,
+        icon: Icons.auto_awesome_outlined,
+        style: DeskButtonStyle.claude,
+        onTap: onTap,
       );
 }
 
@@ -81,23 +84,30 @@ class AppCard extends StatelessWidget {
   const AppCard({super.key, required this.onTap, required this.child});
 
   @override
-  Widget build(BuildContext context) => Card(
-        margin: const EdgeInsets.only(bottom: 8),
-        elevation: 0,
-        color: AppColors.surface,
-        surfaceTintColor: Colors.transparent,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.br10,
-          side: BorderSide(color: AppColors.separator),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          hoverColor: AppColors.accent.withValues(alpha: 0.04),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            child: child,
+  Widget build(BuildContext context) {
+    final t = DeskTheme.of(context);
+    return Padding(
+      padding: EdgeInsets.only(bottom: t.cardGap),
+      child: RepaintBoundary(
+        child: GlassSurface(
+          borderRadius: t.cardRadius,
+          blur: t.blurCards,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onTap,
+              hoverColor: t.rowHover,
+              focusColor: t.keyFill,
+              hoverDuration: DeskTheme.motion(context),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(vertical: 9, horizontal: 14),
+                child: child,
+              ),
+            ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }

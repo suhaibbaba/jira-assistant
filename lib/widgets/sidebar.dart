@@ -7,6 +7,7 @@ import 'package:triage/models/settings.dart';
 import 'package:triage/theme/app_theme.dart';
 import 'package:triage/widgets/ui/ui.dart';
 
+/// The filters: whose tickets, which statuses, which projects.
 class Sidebar extends StatelessWidget {
   const Sidebar({super.key});
 
@@ -14,161 +15,101 @@ class Sidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final l10n = AppLocalizations.of(context);
+    final t = DeskTheme.of(context);
 
-    return Material(
-      color: AppColors.bgSidebar,
-      shape: Border(right: BorderSide(color: AppColors.separator)),
-      child: SizedBox(
-        width: 220,
-        child: ListView(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+    return GlassSurface(
+      borderRadius: t.panelRadius,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _label(l10n.sidebarScopeLabel),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: AppSegmentedControl(
-                expanded: true,
-                options: [
-                  l10n.sidebarMyTickets,
-                  l10n.sidebarCreated,
-                  l10n.sidebarTeam
-                ],
-                selectedIndex: app.scope.index,
-                onSelect: (i) => app.setScope(ViewScope.values[i]),
-              ),
+            _label(t, l10n.sidebarScopeLabel),
+            AppSegmentedControl(
+              expanded: true,
+              options: [
+                l10n.sidebarMyTickets,
+                l10n.sidebarCreated,
+                l10n.sidebarTeam
+              ],
+              selectedIndex: app.scope.index,
+              onSelect: (i) => app.setScope(ViewScope.values[i]),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 14),
             if (app.scope == ViewScope.team) ...[
-              _label(l10n.sidebarTeammates),
-              ...app.settings.team.map((m) => _personRow(app, m)),
-              const _Divider(),
+              _label(t, l10n.sidebarTeammates),
+              for (final m in app.settings.team) _personRow(app, t, m),
+              _divider(t),
             ],
-            _label(l10n.sidebarShowStatuses),
-            for (final s in app.statuses) _statusRow(app, s),
-            const _Divider(),
-            _label(l10n.sidebarProjects),
-            ...app.projectsWithCounts.entries.map(
-                (e) => _projectRow(app, e.key, e.value.name, e.value.count)),
+            _label(t, l10n.sidebarShowStatuses),
+            for (final s in app.statuses) _statusRow(app, t, s),
+            _divider(t),
+            _label(t, l10n.sidebarProjects),
+            for (final e in app.projectsWithCounts.entries)
+              _projectRow(app, t, e.key, e.value.name, e.value.count),
           ],
         ),
       ),
     );
   }
 
-  Widget _label(String s) => Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
-        child: Text(s, style: AppTypography.overline),
+  Widget _label(DeskTheme t, String s) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Semantics(
+          header: true,
+          child:
+              Text(s.toUpperCase(), semanticsLabel: s, style: t.sectionLabel),
+        ),
       );
 
-  Widget _statusRow(AppState app, BoardStatus s) {
+  Widget _divider(DeskTheme t) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Divider(height: 1, thickness: 1, color: t.divider),
+      );
+
+  Widget _statusRow(AppState app, DeskTheme t, BoardStatus s) {
     final on = app.settings.isStatusVisible(s.name, s.category);
-    return _row(
+    return _FilterRow(
       onTap: () => app.toggleStatusVisible(s),
-      leading: SizedBox(
-        width: 18,
-        height: 18,
-        child: OverflowBox(
-          maxWidth: 32,
-          maxHeight: 32,
-          child: Checkbox(
-            value: on,
-            onChanged: (_) => app.toggleStatusVisible(s),
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            visualDensity: VisualDensity.compact,
-          ),
-        ),
-      ),
-      dotColor: AppColors.statusColor(s.name, s.category),
+      checked: on,
+      leading: [_CheckCircle(on), _dot(t, t.statusColor(s.name, s.category))],
       label: s.name,
       count: app.statusCounts[s.name] ?? 0,
     );
   }
 
-  Widget _projectRow(AppState app, String key, String name, int count) {
+  Widget _projectRow(
+      AppState app, DeskTheme t, String key, String name, int count) {
     final hidden = app.settings.hiddenProjectKeys.contains(key);
-    return Opacity(
-      opacity: hidden ? 0.5 : 1,
-      child: _row(
-        onTap: () => app.toggleProjectHidden(key),
-        dotColor: AppColors.avatarColor(key),
-        label: name.isEmpty ? key : name,
-        count: count,
-        trailing: AppToggle(
-            value: !hidden, onChanged: (_) => app.toggleProjectHidden(key)),
-      ),
+    return _FilterRow(
+      onTap: () => app.toggleProjectHidden(key),
+      toggled: !hidden,
+      leading: [_dot(t, t.projectColor(key))],
+      label: name.isEmpty ? key : name,
+      count: count,
     );
   }
 
-  Widget _personRow(AppState app, TeamMember member) {
-    return Opacity(
-      opacity: member.visible ? 1 : 0.5,
-      child: _row(
-        onTap: () => app.toggleTeamMemberVisible(member),
-        leading: _avatar(member.name),
-        label: member.name,
-        trailing: AppToggle(
-            value: member.visible,
-            onChanged: (_) => app.toggleTeamMemberVisible(member)),
-      ),
-    );
-  }
-
-  Widget _row({
-    required VoidCallback onTap,
-    Widget? leading,
-    Color? dotColor,
-    required String label,
-    int? count,
-    Widget? trailing,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: AppRadius.br6,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Row(
-          children: [
-            if (leading != null) ...[leading, const SizedBox(width: 8)],
-            if (dotColor != null) ...[
-              Container(
-                  width: 7,
-                  height: 7,
-                  decoration:
-                      BoxDecoration(color: dotColor, shape: BoxShape.circle)),
-              const SizedBox(width: 8),
-            ],
-            Expanded(
-              child: Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, color: AppColors.text)),
-            ),
-            if (count != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 6, right: 4),
-                child: Text('$count',
-                    style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.text3)),
-              ),
-            if (trailing != null) trailing,
-          ],
+  Widget _personRow(AppState app, DeskTheme t, TeamMember member) {
+    return _FilterRow(
+      onTap: () => app.toggleTeamMemberVisible(member),
+      toggled: member.visible,
+      leading: [
+        CircleAvatar(
+          radius: t.avatarSize / 2,
+          backgroundColor: t.avatar,
+          child: ExcludeSemantics(
+              child: Text(_initials(member.name), style: t.avatarText)),
         ),
-      ),
+      ],
+      label: member.name,
     );
   }
 
-  Widget _avatar(String name) => Container(
-        width: 18,
-        height: 18,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-            color: AppColors.avatarColor(name), shape: BoxShape.circle),
-        child: Text(_initials(name),
-            style: const TextStyle(
-                fontSize: 8, fontWeight: FontWeight.w600, color: Colors.white)),
-      );
+  Widget _dot(DeskTheme t, Color color) => Container(
+      width: t.dotSize,
+      height: t.dotSize,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle));
 
   String _initials(String name) {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -178,12 +119,90 @@ class Sidebar extends StatelessWidget {
   }
 }
 
-class _Divider extends StatelessWidget {
-  const _Divider();
+/// One filter. The whole row switches it: [checked] rows show a checkbox among
+/// their [leading] widgets, [toggled] rows get a switch at the end.
+class _FilterRow extends StatelessWidget {
+  final VoidCallback onTap;
+  final bool? checked;
+  final bool? toggled;
+  final List<Widget> leading;
+  final String label;
+  final int? count;
+
+  const _FilterRow({
+    required this.onTap,
+    required this.leading,
+    required this.label,
+    this.checked,
+    this.toggled,
+    this.count,
+  });
+
   @override
-  Widget build(BuildContext context) => Container(
-        height: 0.5,
-        color: AppColors.separator,
-        margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-      );
+  Widget build(BuildContext context) {
+    final t = DeskTheme.of(context);
+    final off = toggled == false;
+    return MergeSemantics(
+      child: Semantics(
+        checked: checked,
+        toggled: toggled,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: t.rowRadius,
+          hoverColor: t.rowHover,
+          focusColor: t.keyFill,
+          hoverDuration: DeskTheme.motion(context),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: t.controlHeight),
+            child: Row(
+              children: [
+                for (final w in leading) ...[w, const SizedBox(width: 8)],
+                Expanded(
+                  child: Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: off ? t.bodySecondary : t.body),
+                ),
+                if (count != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Text('$count', style: t.small),
+                  ),
+                if (toggled case final on?) ...[
+                  const SizedBox(width: 8),
+                  // The row already does the same for the keyboard and for
+                  // screen readers.
+                  ExcludeFocus(
+                    child: ExcludeSemantics(
+                      child: AppToggle(value: on, onChanged: (_) => onTap()),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CheckCircle extends StatelessWidget {
+  final bool checked;
+  const _CheckCircle(this.checked);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = DeskTheme.of(context);
+    return Container(
+      width: t.checkboxSize,
+      height: t.checkboxSize,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: checked ? t.accent : null,
+        border: checked ? null : Border.all(color: t.checkBorder, width: 1.5),
+      ),
+      child: checked ? Icon(Icons.check, size: 11, color: t.onAccent) : null,
+    );
+  }
 }

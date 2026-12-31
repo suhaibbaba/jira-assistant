@@ -155,6 +155,29 @@ class JiraService {
     return null;
   }
 
+  /// The names of everyone who can sign in, without apps and closed accounts.
+  /// Null when Jira does not let this account see its users.
+  Future<List<String>?> people() async {
+    const pageSize = 1000;
+    final names = <String>{};
+    // Jira may return short pages, so only an empty one is the end.
+    for (var page = 0; page < 10; page++) {
+      final users = await _getJson('/rest/api/3/users/search',
+          {'startAt': '${page * pageSize}', 'maxResults': '$pageSize'});
+      if (users is! List) return names.isEmpty ? null : names.toList();
+      if (users.isEmpty) break;
+      for (final u in users.whereType<Map>()) {
+        final name = (u['displayName'] ?? '').toString().trim();
+        if (u['accountType'] == 'atlassian' &&
+            u['active'] != false &&
+            name.isNotEmpty) {
+          names.add(name);
+        }
+      }
+    }
+    return names.toList();
+  }
+
   /// The statuses on the project's board, in column order. Projects without a
   /// readable board give every status their workflows use. Null on failure.
   Future<List<BoardStatus>?> boardStatuses(String projectKey) async {

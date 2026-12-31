@@ -47,6 +47,7 @@ class AppState extends ChangeNotifier {
   Map<String, List<BoardStatus>> _boardStatuses = {};
   final Set<String> _boardsLoaded = {};
   bool _syncAgain = false;
+  Future<List<String>?>? _people;
 
   /// When I last opened a ticket or pull request; older comments are not new.
   Map<String, DateTime> _seenActivity = {};
@@ -159,6 +160,7 @@ class AppState extends ChangeNotifier {
     _creds = c;
     _jira = JiraService(c, client: _jiraClient);
     _boardsLoaded.clear();
+    _people = null;
   }
 
   JiraCredentials? get creds => _creds;
@@ -182,6 +184,7 @@ class AppState extends ChangeNotifier {
     await attention.clearAll();
     _creds = null;
     _jira = null;
+    _people = null;
     _tickets = [];
     _manualOrder = {};
     _seenKeys = {};
@@ -668,6 +671,24 @@ class AppState extends ChangeNotifier {
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
     }
+  }
+
+  /// Everyone in Jira, by name. Read once per run. When Jira refuses, the
+  /// people on the loaded tickets and in the team list.
+  Future<List<String>> loadPeople() async {
+    final jira = _jira;
+    final all = await (_people ??= jira?.people());
+    if (all == null && _jira == jira) _people = null;
+    final names = all?.toSet() ??
+        {
+          for (final m in settings.team) m.name,
+          for (final t in _tickets) ...[
+            if (t.assigneeName case final name?) name,
+            for (final c in t.comments) c.author,
+          ],
+        };
+    return names.where((n) => n.isNotEmpty).toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
   }
 
   Future<bool> addAttention(String key, String requestedBy) async {

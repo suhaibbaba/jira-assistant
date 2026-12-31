@@ -38,6 +38,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardTooltipSettings => 'Settings';
 
   @override
+  String get boardNewTicket => 'New ticket';
+
+  @override
   String get boardAddDialogTitle => 'Needs attention';
 
   @override
@@ -54,10 +57,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardAddSentByLabel => 'Sent by';
 
   @override
-  String get boardAddSentByHint => 'e.g. Product Owner, Sarah…';
+  String get boardAddSentByHint => 'Type a name, or @ to pick from Jira';
 
   @override
-  String get boardAddUnknownSender => 'Unknown';
+  String get boardAddTicketKeyRequired => 'Enter the ticket key.';
+
+  @override
+  String get boardAddSentByRequired => 'Enter who sent it.';
 
   @override
   String boardTicketNotFound(String key) {

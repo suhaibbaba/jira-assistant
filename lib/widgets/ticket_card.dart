@@ -7,8 +7,8 @@ import 'package:triage/theme/app_theme.dart';
 import 'package:triage/widgets/status_menu.dart';
 import 'package:triage/widgets/ui/ui.dart';
 
-/// One ticket. Every card has the same four rows in the same places, so a
-/// list of them lines up: key and date, summary, project, status and actions.
+/// One ticket. Every card has the same rows in the same places, so a list of
+/// them lines up: key, project and date; summary; status and actions.
 class TicketCard extends StatelessWidget {
   final Ticket ticket;
   final VoidCallback onOpenInBrowser;
@@ -46,54 +46,45 @@ class TicketCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = ticket;
     final l10n = AppLocalizations.of(context);
+    final t = DeskTheme.of(context);
     return AppCard(
       onTap: onTapDetail,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _topRow(l10n, t),
-          const SizedBox(height: 6),
-          Text(t.summary,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.cardSummary),
-          const SizedBox(height: 4),
-          Text(
-              t.issueType.isNotEmpty
-                  ? l10n.cardProjectWithType(t.projectName, t.issueType)
-                  : l10n.cardProjectOnly(t.projectName),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: AppColors.text2)),
+          const SizedBox(height: 5),
+          Text(ticket.summary,
+              maxLines: 2, overflow: TextOverflow.ellipsis, style: t.cardTitle),
           if (newComments.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 5),
             CommentPreview(l10n.commentPreview(newComments.last.author,
                 shortAgo(newComments.last.createdAt), newComments.last.text)),
           ],
           if (attentionMeta != null) ...[
-            const SizedBox(height: 8),
-            _attentionRow(l10n, attentionMeta!),
+            const SizedBox(height: 5),
+            _attentionRow(l10n, t, attentionMeta!),
           ],
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
                 child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                  spacing: 8,
+                  runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    StatusMenu(ticket: t),
+                    StatusMenu(ticket: ticket),
                     if (newComments.isNotEmpty)
                       StatusPill(
                           label: l10n.cardNewComments(newComments.length),
-                          color: AppColors.accent),
+                          color: t.accent),
                     for (final pr in pullRequests)
                       StatusPill(
                           label: pr.id,
-                          color: AppColors.review,
+                          color: t.review,
                           onTap: () => onOpenPullRequest(pr)),
                   ],
                 ),
@@ -107,74 +98,88 @@ class TicketCard extends StatelessWidget {
     );
   }
 
-  Widget _topRow(AppLocalizations l10n, Ticket t) {
-    return SizedBox(
-      height: 22,
-      child: Row(
-        children: [
-          KeyChip(label: t.key, onTap: onOpenInBrowser),
-          const SizedBox(width: 10),
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-                color: AppColors.priorityColor(t.priority),
-                shape: BoxShape.circle),
+  Widget _topRow(AppLocalizations l10n, DeskTheme t) {
+    final assignee = ticket.assigneeName;
+    return Row(
+      children: [
+        KeyChip(label: ticket.key, onTap: onOpenInBrowser),
+        const SizedBox(width: 10),
+        Container(
+          width: t.dotSize,
+          height: t.dotSize,
+          decoration: BoxDecoration(
+              color: t.priorityColor(ticket.priority), shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(text: ticket.priority, style: t.body),
+              const WidgetSpan(child: SizedBox(width: 10)),
+              TextSpan(
+                  text: ticket.issueType.isNotEmpty
+                      ? l10n.cardProjectWithType(
+                          ticket.projectName, ticket.issueType)
+                      : l10n.cardProjectOnly(ticket.projectName)),
+            ]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: t.bodySecondary,
           ),
-          const SizedBox(width: 5),
-          Text(t.priority,
-              style: TextStyle(fontSize: 11, color: AppColors.text2)),
-          const Spacer(),
-          if (showAgePill && t.timeInStatus != null)
-            StatusPill(
-                label: l10n.cardAgePill(t.ageLabel, t.status),
-                color: AppColors.goldText)
-          else
-            Text(t.updatedLabel,
-                style: TextStyle(fontSize: 11, color: AppColors.text3)),
-          const SizedBox(width: 10),
+        ),
+        const SizedBox(width: 12),
+        if (showAgePill && ticket.timeInStatus != null)
+          StatusPill(
+              label: l10n.cardAgePill(ticket.ageLabel, ticket.status),
+              color: t.warning)
+        else
+          Text(ticket.updatedLabel, style: t.bodySecondary),
+        const SizedBox(width: 12),
+        Tooltip(
+          message: assignee ?? l10n.detailUnassigned,
+          child: CircleAvatar(
+            radius: t.avatarSize / 2,
+            backgroundColor: assignee == null ? t.segmentTrack : t.avatar,
+            child: assignee == null
+                ? Icon(Icons.person_outline,
+                    size: t.iconSize, color: t.textSecondary)
+                : ExcludeSemantics(
+                    child: Text(ticket.assigneeInitials, style: t.avatarText)),
+          ),
+        ),
+        if (dragIndex == null && alignWithDraggable) const SizedBox(width: 28),
+        if (dragIndex != null) ...[
+          const SizedBox(width: 4),
           Tooltip(
-            message: t.assigneeName ?? l10n.detailUnassigned,
-            child: CircleAvatar(
-              radius: 10,
-              backgroundColor: t.assigneeName == null
-                  ? AppColors.track
-                  : AppColors.avatarColor(t.assigneeName!),
-              child: t.assigneeName == null
-                  ? Icon(Icons.person_outline, size: 13, color: AppColors.text3)
-                  : Text(t.assigneeInitials,
-                      style: const TextStyle(
-                          fontSize: 8,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white)),
-            ),
-          ),
-          if (dragIndex == null && alignWithDraggable)
-            const SizedBox(width: 24),
-          if (dragIndex != null) ...[
-            const SizedBox(width: 6),
-            Tooltip(
-              message: l10n.boardDragToReorder,
+            message: l10n.boardDragToReorder,
+            excludeFromSemantics: true,
+            child: Semantics(
+              label: l10n.boardDragToReorder,
               child: ReorderableDragStartListener(
                 index: dragIndex!,
                 child: MouseRegion(
                   cursor: SystemMouseCursors.grab,
-                  child: Icon(Icons.drag_indicator,
-                      size: 18, color: AppColors.dragHandle),
+                  child: SizedBox(
+                    width: 24,
+                    height: t.controlHeight,
+                    child: Icon(Icons.drag_indicator,
+                        size: t.iconSize, color: t.textSecondary),
+                  ),
                 ),
               ),
             ),
-          ],
+          ),
         ],
-      ),
+      ],
     );
   }
 
-  Widget _attentionRow(AppLocalizations l10n, AttentionMeta meta) {
+  Widget _attentionRow(AppLocalizations l10n, DeskTheme t, AttentionMeta meta) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+      constraints: BoxConstraints(minHeight: t.controlHeight),
+      padding: const EdgeInsets.only(left: 14),
       decoration:
-          BoxDecoration(color: AppColors.goldSoft, borderRadius: AppRadius.br7),
+          BoxDecoration(color: t.warningFill, borderRadius: t.noteRadius),
       child: Row(
         children: [
           Expanded(
@@ -182,28 +187,12 @@ class TicketCard extends StatelessWidget {
               l10n.cardAttentionFrom(meta.requestedBy, meta.agoLabel),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.goldText),
+              style: t.button.copyWith(color: t.warning),
             ),
           ),
           if (onMarkDone != null)
-            TextButton.icon(
-              onPressed: onMarkDone,
-              icon: const Icon(Icons.check, size: 15),
-              label: Text(l10n.cardMarkDone),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.goldText,
-                textStyle: const TextStyle(
-                    fontFamily: AppTypography.family,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600),
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                minimumSize: const Size(0, 28),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-            ),
+            DeskButton(
+                label: l10n.cardMarkDone, icon: Icons.check, onTap: onMarkDone),
         ],
       ),
     );
