@@ -436,5 +436,60 @@
   "searchNothing": "Nothing matches your search.",
   "settingsDensity": "List rows",
   "settingsDensityCompact": "Compact",
-  "settingsDensityComfortable": "Comfortable"
+  "settingsDensityComfortable": "Comfortable",
+  "prSelect": "Select {pr}",
+  "@prSelect": {
+    "placeholders": {
+      "pr": {
+        "type": "String"
+      }
+    }
+  },
+  "prSelectAll": "Select all",
+  "prSelectNone": "Select none",
+  "prClearSelection": "Clear selection",
+  "prSelected": "{count, plural, =1{1 pull request selected} other{{count} pull requests selected}}",
+  "@prSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "claudeBulkTitle": "{count, plural, =1{Ask Claude about 1 pull request} other{Ask Claude about {count} pull requests}}",
+  "@claudeBulkTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "claudeBulkHint": "{count, plural, =1{Opens Claude Code in a terminal inside the project, with this text and the pull requests typed in. Nothing runs until you press Enter there.} other{Opens {count} terminals with Claude Code, one for each project, with this text and that project’s pull requests typed in. Nothing runs until you press Enter in each.}}",
+  "@claudeBulkHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "claudeBulkPromptLabel": "What you need from Claude",
+  "claudeBulkProject": "{repo}: {prs}",
+  "@claudeBulkProject": {
+    "placeholders": {
+      "repo": {
+        "type": "String"
+      },
+      "prs": {
+        "type": "String"
+      }
+    }
+  },
+  "claudeErrTooLong": "That is too much text for {repo}. Select fewer pull requests, or shorten what you ask.",
+  "@claudeErrTooLong": {
+    "placeholders": {
+      "repo": {
+        "type": "String"
+      }
+    }
+  }
 }

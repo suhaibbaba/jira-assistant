@@ -759,4 +759,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDensityComfortable => 'Comfortable';
+
+  @override
+  String prSelect(String pr) {
+    return 'Select $pr';
+  }
+
+  @override
+  String get prSelectAll => 'Select all';
+
+  @override
+  String get prSelectNone => 'Select none';
+
+  @override
+  String get prClearSelection => 'Clear selection';
+
+  @override
+  String prSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pull requests selected',
+      one: '1 pull request selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String claudeBulkTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ask Claude about $count pull requests',
+      one: 'Ask Claude about 1 pull request',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String claudeBulkHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Opens $count terminals with Claude Code, one for each project, with this text and that project’s pull requests typed in. Nothing runs until you press Enter in each.',
+      one:
+          'Opens Claude Code in a terminal inside the project, with this text and the pull requests typed in. Nothing runs until you press Enter there.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get claudeBulkPromptLabel => 'What you need from Claude';
+
+  @override
+  String claudeBulkProject(String repo, String prs) {
+    return '$repo: $prs';
+  }
+
+  @override
+  String claudeErrTooLong(String repo) {
+    return 'That is too much text for $repo. Select fewer pull requests, or shorten what you ask.';
+  }
 }

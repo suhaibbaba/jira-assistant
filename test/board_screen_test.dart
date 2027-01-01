@@ -122,6 +122,46 @@ void main() {
     expect(find.text('SHOP-900'), findsNothing);
   });
 
+  testWidgets('several pull requests can be given to Claude at once',
+      (tester) async {
+    final app = await show(tester, const Size(1200, 900));
+    app.setView(MainView.pullRequests);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('selected'), findsNothing);
+
+    Finder checkbox(int number) => find.descendant(
+        of: find.byKey(ValueKey('o/shop#$number')),
+        matching: find.byType(DeskCheckbox));
+    await tester.tap(checkbox(41));
+    await tester.pumpAndSettle();
+    expect(find.text('1 pull request selected'), findsOneWidget);
+    // At the end of the header, in line with the rows' last button.
+    expect(tester.getTopRight(find.text('Select none')).dx,
+        greaterThan(1200 - 28 - 16 - 2));
+    await tester.tap(find.text('Select all').first);
+    await tester.tap(checkbox(43));
+    await tester.pumpAndSettle();
+    expect(find.text('3 pull requests selected'), findsOneWidget);
+    await tester.tap(checkbox(43));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ask Claude'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ask Claude about 2 pull requests'), findsOneWidget);
+    expect(find.text('o/shop: #41, #42'), findsOneWidget);
+    expect(find.textContaining('Review each of the pull requests'),
+        findsOneWidget);
+
+    // A project that can't be opened keeps the dialog and the selection.
+    await tester.enterText(find.byType(TextField).last, 'shop');
+    await tester.tap(find.text('Open Claude'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('owner/name, or'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 pull requests selected'), findsOneWidget);
+  });
+
   testWidgets('the row size is a setting', (tester) async {
     final app = await show(tester, const Size(1200, 900));
     app.setDensity(RowDensity.comfortable);

@@ -41,6 +41,17 @@ void main() {
     }
   });
 
+  test('a prompt for several pull requests lists them after my own words', () {
+    final p = ClaudeLauncher.promptForPullRequests([pr, pr], 'Only security. ');
+    expect(p, startsWith('Only security.\n\nPull requests:\n- #5 OMA-1: Fix'));
+    expect(pr.url.allMatches(p), hasLength(2));
+    for (final task in ClaudeLauncher.tasksForPullRequests([pr])) {
+      final many = ClaudeLauncher.promptForPullRequests(List.filled(15, pr),
+          ClaudeLauncher.instructionsForPullRequests(task));
+      expect(many.length, lessThan(ClaudeLauncher.maxPromptLength));
+    }
+  });
+
   test('every prompt names its subject and fits in a link', () {
     for (final task in ClaudeLauncher.tasksForPullRequest(pr)) {
       final p = ClaudeLauncher.promptForPullRequest(pr, task);

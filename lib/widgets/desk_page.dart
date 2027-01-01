@@ -9,11 +9,15 @@ class DeskPage extends StatelessWidget {
   /// Shown instead of the list when there is nothing in it.
   final Widget? empty;
 
+  /// Stays under the list, so that showing it does not move the rows.
+  final Widget? footer;
+
   const DeskPage({
     super.key,
     required this.title,
     required this.slivers,
     this.empty,
+    this.footer,
   });
 
   @override
@@ -46,6 +50,12 @@ class DeskPage extends StatelessWidget {
             ),
           ),
         ),
+        if (footer != null)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+                t.pageLeft, t.groupGap, t.pageRight, t.pageTop),
+            child: footer,
+          ),
       ],
     );
   }

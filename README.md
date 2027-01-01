@@ -21,6 +21,9 @@ A ticket shows the comments other people wrote after your last one. Opening the 
 marks them as seen. **Mine / Created / Team** in the sidebar picks whose tickets you see.
 
 ## Ask Claude
+To ask about several pull requests at once, tick them in **Pull requests** and press
+**Ask Claude** in the bar below the list. Claude opens once per project.
+
 **Ask Claude** on a ticket or pull request opens Claude Code in a terminal, inside the right
 project, with a prompt already typed in (test, review, fix comments, work on it, or explain).
 You can edit the prompt first, and nothing runs until you press Enter in the terminal.

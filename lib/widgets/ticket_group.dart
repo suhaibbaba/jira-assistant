@@ -20,6 +20,9 @@ class TicketGroup<T> extends StatefulWidget {
   /// Each row needs a key that stays the same after a sync.
   final Widget Function(T item, bool isLast) rowBuilder;
 
+  /// Something to do with the whole group, at the end of its header.
+  final Widget? action;
+
   /// Set when rows can be dragged into another order; gets the new one.
   final ValueChanged<List<T>>? onReorder;
 
@@ -30,6 +33,7 @@ class TicketGroup<T> extends StatefulWidget {
     required this.rowBuilder,
     this.dotColor,
     this.onReorder,
+    this.action,
   }) : super(key: ValueKey(id));
 
   @override
@@ -71,6 +75,7 @@ class _TicketGroupState<T> extends State<TicketGroup<T>> {
                 title: widget.title,
                 dotColor: widget.dotColor,
                 count: items.length,
+                action: widget.action,
                 closed: closed,
                 onTap: () => app.toggleGroup(widget.id),
               ),
@@ -118,6 +123,7 @@ class _Header extends StatelessWidget {
   final String title;
   final Color? dotColor;
   final int count;
+  final Widget? action;
   final bool closed;
   final VoidCallback onTap;
 
@@ -125,6 +131,7 @@ class _Header extends StatelessWidget {
     required this.title,
     required this.dotColor,
     required this.count,
+    required this.action,
     required this.closed,
     required this.onTap,
   });
@@ -162,6 +169,7 @@ class _Header extends StatelessWidget {
                   ],
                 ),
               ),
+              if (action != null) action!,
             ],
           ),
         ),

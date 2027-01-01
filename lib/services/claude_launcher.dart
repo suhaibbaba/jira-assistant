@@ -94,6 +94,46 @@ class ClaudeLauncher {
     };
   }
 
+  /// What can be asked about all of [prs] at once, the likeliest first.
+  static List<ClaudeTask> tasksForPullRequests(List<PullRequest> prs) => [
+        ClaudeTask.review,
+        ClaudeTask.test,
+        if (prs.every((pr) => pr.role == PrRole.author)) ClaudeTask.fixComments,
+      ];
+
+  /// What to do with each pull request of a list that follows this text.
+  static String instructionsForPullRequests(ClaudeTask task) {
+    const each = 'Take them one at a time and judge each on its own.';
+    const worktrees =
+        'Check each branch out in its own git worktree, so my current work is not touched.';
+    return switch (task) {
+      ClaudeTask.fixComments =>
+        'Handle the open review comments on each of my pull requests listed below.\n\n'
+            '$each $worktrees Read every unresolved review thread and comment. Fix what is '
+            'right, and tell me where you disagree and why. Run the checks, then show me the '
+            'changes and a draft reply for each thread.\n$_readOnly',
+      ClaudeTask.test =>
+        'Test each of the pull requests listed below like a careful QA engineer.\n\n'
+            '$each $worktrees\n$_testSteps\n$_readOnly',
+      _ => 'Review each of the pull requests listed below.\n\n'
+          '$each Read the full diff and the code around it. Look for bugs, missing cases, '
+          'security problems and missing tests. Give each pull request its own section with '
+          'the findings, most serious first, with file and line. End with a short overview: '
+          'which are ready to merge, and which are not and why.\n$_readOnly',
+    };
+  }
+
+  static String promptForPullRequests(
+          List<PullRequest> prs, String instructions) =>
+      '${instructions.trim()}\n\nPull requests:\n${[
+        for (final pr in prs)
+          '- #${pr.number} ${_short(_oneLine(pr.title))}\n'
+              '  ${pr.url} (${pr.branch} -> ${pr.baseBranch})',
+      ].join('\n')}';
+
+  static String _short(String s) =>
+      s.length <= 100 ? s : '${s.substring(0, 100)}...';
+
   static String promptForTicket(
     Ticket t,
     ClaudeTask task, {

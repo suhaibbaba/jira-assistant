@@ -1356,6 +1356,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Comfortable'**
   String get settingsDensityComfortable;
+
+  /// No description provided for @prSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select {pr}'**
+  String prSelect(String pr);
+
+  /// No description provided for @prSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get prSelectAll;
+
+  /// No description provided for @prSelectNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Select none'**
+  String get prSelectNone;
+
+  /// No description provided for @prClearSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get prClearSelection;
+
+  /// No description provided for @prSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 pull request selected} other{{count} pull requests selected}}'**
+  String prSelected(int count);
+
+  /// No description provided for @claudeBulkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Ask Claude about 1 pull request} other{Ask Claude about {count} pull requests}}'**
+  String claudeBulkTitle(int count);
+
+  /// No description provided for @claudeBulkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Opens Claude Code in a terminal inside the project, with this text and the pull requests typed in. Nothing runs until you press Enter there.} other{Opens {count} terminals with Claude Code, one for each project, with this text and that project’s pull requests typed in. Nothing runs until you press Enter in each.}}'**
+  String claudeBulkHint(int count);
+
+  /// No description provided for @claudeBulkPromptLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What you need from Claude'**
+  String get claudeBulkPromptLabel;
+
+  /// No description provided for @claudeBulkProject.
+  ///
+  /// In en, this message translates to:
+  /// **'{repo}: {prs}'**
+  String claudeBulkProject(String repo, String prs);
+
+  /// No description provided for @claudeErrTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'That is too much text for {repo}. Select fewer pull requests, or shorten what you ask.'**
+  String claudeErrTooLong(String repo);
 }
 
 class _AppLocalizationsDelegate

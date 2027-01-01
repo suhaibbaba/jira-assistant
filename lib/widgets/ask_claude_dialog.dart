@@ -47,6 +47,15 @@ void askClaudeAboutTicket(BuildContext context, Ticket t) {
   );
 }
 
+String claudeTaskLabel(AppLocalizations l10n, ClaudeTask task) =>
+    switch (task) {
+      ClaudeTask.test => l10n.claudeTaskTest,
+      ClaudeTask.review => l10n.claudeTaskReview,
+      ClaudeTask.fixComments => l10n.claudeTaskFixComments,
+      ClaudeTask.implement => l10n.claudeTaskImplement,
+      ClaudeTask.explain => l10n.claudeTaskExplain,
+    };
+
 class AskClaudeDialog extends StatefulWidget {
   final String subject;
   final List<ClaudeTask> tasks;
@@ -102,14 +111,6 @@ class _AskClaudeDialogState extends State<AskClaudeDialog> {
     }
   }
 
-  String _label(AppLocalizations l10n, ClaudeTask task) => switch (task) {
-        ClaudeTask.test => l10n.claudeTaskTest,
-        ClaudeTask.review => l10n.claudeTaskReview,
-        ClaudeTask.fixComments => l10n.claudeTaskFixComments,
-        ClaudeTask.implement => l10n.claudeTaskImplement,
-        ClaudeTask.explain => l10n.claudeTaskExplain,
-      };
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -127,7 +128,9 @@ class _AskClaudeDialogState extends State<AskClaudeDialog> {
               DialogHint(l10n.claudeDialogHint),
               const SizedBox(height: 14),
               AppSegmentedControl(
-                options: [for (final t in widget.tasks) _label(l10n, t)],
+                options: [
+                  for (final t in widget.tasks) claudeTaskLabel(l10n, t)
+                ],
                 selectedIndex: _task,
                 onSelect: (i) => setState(() {
                   _task = i;

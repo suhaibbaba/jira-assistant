@@ -14,10 +14,16 @@ class PullRequestRow extends StatelessWidget {
   final PullRequest pr;
   final bool isLast;
 
+  /// Null where pull requests can't be selected.
+  final bool? selected;
+  final VoidCallback? onSelect;
+
   const PullRequestRow({
     super.key,
     required this.pr,
     this.isLast = false,
+    this.selected,
+    this.onSelect,
   });
 
   @override
@@ -36,6 +42,17 @@ class PullRequestRow extends StatelessWidget {
       onTap: open,
       isLast: isLast,
       children: [
+        if (selected case final on?)
+          Semantics(
+            checked: on,
+            label: l10n.prSelect('#${pr.number}'),
+            child: DeskPressable(
+              onTap: onSelect,
+              borderRadius: t.filterRadius,
+              hitPadding: const EdgeInsets.symmetric(vertical: 8),
+              builder: (_, __) => DeskCheckbox(on),
+            ),
+          ),
         Tooltip(message: label, child: DeskDot(color)),
         RowKey(label: '#${pr.number}', onTap: open),
         Expanded(
