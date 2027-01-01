@@ -10,5 +10,5 @@ abstract final class AppInfo {
   static const String wideLogoDarkAsset =
       'assets/brand/codesonix_wide_dark.jpg';
 
-  static const String appVersion = '1.9.0';
+  static const String appVersion = '1.10.0';
 }

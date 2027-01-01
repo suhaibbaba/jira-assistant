@@ -1,7 +1,7 @@
 name: triage
 description: A native Mac & Windows app for triaging Jira tickets by status and priority.
 publish_to: 'none'
-version: 1.9.0
+version: 1.10.0
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -50,6 +50,6 @@ msix_config:
   display_name: CodeSonix Desk
   publisher_display_name: CodeSonix Desk
   identity_name: com.triage.app
-  msix_version: 1.9.0.0
+  msix_version: 1.10.0.0
   capabilities: internetClient
   install_certificate: false
