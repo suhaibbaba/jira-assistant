@@ -2,8 +2,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:triage/main.dart';
+import 'package:triage/models/settings.dart';
+import 'package:triage/services/jira_service.dart';
 import 'package:triage/state/app_state.dart';
 import 'package:triage/theme/app_theme.dart';
+import 'package:triage/widgets/person_field.dart';
 import 'package:triage/widgets/sidebar.dart';
 import 'package:triage/widgets/ui/ui.dart';
 
@@ -172,11 +175,55 @@ void main() {
     expect(sender, findsOneWidget);
   });
 
+  testWidgets('@ in Settings adds a teammate from Jira', (tester) async {
+    final app = await show(tester, const Size(1200, 1600));
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    final field = find.descendant(
+        of: find.byType(PersonField), matching: find.byType(AppTextField));
+    await tester.enterText(field, '@nov');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sara Novak'));
+    await tester.pumpAndSettle();
+    expect(app.settings.team.last.accountId, 'Sara Novak');
+    expect(tester.widget<AppTextField>(field).controller!.text, isEmpty);
+
+    // Someone already in the team is not offered again.
+    await tester.enterText(field, '@');
+    await tester.pumpAndSettle();
+    expect(find.text('Omar Haddad'), findsOneWidget);
+    expect(find.text('Sara Novak'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  test('teammates are found by account id, older ones by email', () {
+    final team = [
+      TeamMember(name: 'Sara', accountId: 'a1'),
+      TeamMember.fromJson({'name': 'Sam', 'email': 'sam@x.test'}),
+    ];
+    expect(JiraService.teamJql(team), contains('in ("a1", "sam@x.test")'));
+    expect(TeamMember.fromJson(team.first.toJson()).accountId, 'a1');
+  });
+
+  test('switching a teammate off hides their tickets', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final app = await demoState();
+    app.settings.team = [TeamMember(name: 'Sam Lee', accountId: 'me')];
+    app.setScope(ViewScope.team);
+    int shown() =>
+        app.groupedByStatus.values.fold(0, (sum, list) => sum + list.length);
+    final before = shown();
+    app.toggleTeamMemberVisible(app.settings.team.single);
+    expect(shown(), lessThan(before));
+    await app.signOut();
+  });
+
   test('without access to the user list, people come from the tickets',
       () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final app = await demoState(users: false);
-    expect(await app.loadPeople(), ['Sam Lee']);
+    expect((await app.loadPeople()).map((p) => (p.name, p.accountId)),
+        [('Sam Lee', 'me')]);
     await app.signOut();
   });
 

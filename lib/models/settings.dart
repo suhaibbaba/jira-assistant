@@ -37,14 +37,35 @@ class StatusAgingRule {
 
 class TeamMember {
   final String name;
+  final String? accountId;
+
+  /// Only on members added before they were picked from Jira.
   final String email;
   bool visible;
 
-  TeamMember({required this.name, required this.email, this.visible = true});
+  TeamMember(
+      {required this.name, this.accountId, this.email = '', this.visible = true});
 
-  Map<String, dynamic> toJson() => {'name': name, 'email': email, 'visible': visible};
-  factory TeamMember.fromJson(Map<String, dynamic> j) =>
-      TeamMember(name: j['name'] ?? '', email: j['email'] ?? '', visible: j['visible'] ?? true);
+  /// What Jira's search knows them by.
+  String get jiraId => accountId ?? email;
+
+  bool isAssignee({String? accountId, String? email}) =>
+      this.accountId != null
+          ? this.accountId == accountId
+          : this.email.isNotEmpty &&
+              this.email.toLowerCase() == email?.toLowerCase();
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        if (accountId != null) 'accountId': accountId,
+        if (email.isNotEmpty) 'email': email,
+        'visible': visible,
+      };
+  factory TeamMember.fromJson(Map<String, dynamic> j) => TeamMember(
+      name: j['name'] ?? '',
+      accountId: j['accountId'],
+      email: j['email'] ?? '',
+      visible: j['visible'] ?? true);
 }
 
 class AppSettings {

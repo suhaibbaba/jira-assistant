@@ -7,6 +7,7 @@ import 'package:triage/models/board_status.dart';
 import 'package:triage/models/settings.dart';
 import 'package:triage/services/github_service.dart';
 import 'package:triage/theme/app_theme.dart';
+import 'package:triage/widgets/person_field.dart';
 import 'package:triage/widgets/ui/ui.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -16,23 +17,14 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final _name = TextEditingController();
-  final _email = TextEditingController();
+  final _teammate = TextEditingController();
   final _githubToken = TextEditingController();
   bool _githubBusy = false;
   String? _githubError;
 
   @override
-  void initState() {
-    super.initState();
-    _name.addListener(() => setState(() {}));
-    _email.addListener(() => setState(() {}));
-  }
-
-  @override
   void dispose() {
-    _name.dispose();
-    _email.dispose();
+    _teammate.dispose();
     _githubToken.dispose();
     super.dispose();
   }
@@ -72,9 +64,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _toastSaved();
     }
   }
-
-  bool get _canAddMember =>
-      _name.text.trim().isNotEmpty && _email.text.trim().isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -321,36 +310,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _addPersonRow(AppState app, AppLocalizations l10n) {
     return _rowContainer(
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: _name,
-              style: const TextStyle(fontSize: 12),
-              decoration: appInputDecoration(hint: l10n.settingsNameHint),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              controller: _email,
-              style: const TextStyle(fontSize: 12),
-              decoration: appInputDecoration(hint: l10n.settingsEmailHint),
-            ),
-          ),
-          const SizedBox(width: 10),
-          FilledButton(
-            onPressed: !_canAddMember
-                ? null
-                : () {
-                    app.addTeamMember(_name.text.trim(), _email.text.trim());
-                    _name.clear();
-                    _email.clear();
-                    _toastSaved();
-                  },
-            child: Text(l10n.settingsAddMember),
-          ),
-        ],
+      child: PersonField(
+        controller: _teammate,
+        hint: l10n.settingsTeamHint,
+        where: (person) =>
+            person.accountId != null &&
+            !app.settings.team.any((m) => m.accountId == person.accountId),
+        onPicked: (person) {
+          app.addTeamMember(person);
+          _toastSaved();
+        },
       ),
     );
   }
@@ -373,8 +342,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(width: 9),
           Text(m.name, style: const TextStyle(fontSize: 12)),
-          const SizedBox(width: 8),
-          Text(m.email, style: TextStyle(fontSize: 10, color: AppColors.text2)),
           const Spacer(),
           IconButton(
             icon: Icon(Icons.close, size: 16, color: AppColors.text3),

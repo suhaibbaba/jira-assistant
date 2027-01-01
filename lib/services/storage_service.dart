@@ -141,6 +141,7 @@ class StorageService {
               'projectName': t.projectName,
               'assigneeName': t.assigneeName,
               'assigneeEmail': t.assigneeEmail,
+              'assigneeId': t.assigneeId,
               'updated': t.updated?.toIso8601String(),
               'statusChangedAt': t.statusChangedAt?.toIso8601String(),
               'comments': t.comments.map((c) => c.toJson()).toList(),
@@ -169,6 +170,7 @@ class StorageService {
         projectName: m['projectName'] ?? '',
         assigneeName: m['assigneeName'],
         assigneeEmail: m['assigneeEmail'],
+        assigneeId: m['assigneeId'],
         updated: m['updated'] != null ? DateTime.tryParse(m['updated']) : null,
         statusChangedAt:
             m['statusChangedAt'] != null ? DateTime.tryParse(m['statusChangedAt']) : null,

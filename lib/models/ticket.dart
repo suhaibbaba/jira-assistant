@@ -103,6 +103,7 @@ class Ticket {
   final String projectName;
   final String? assigneeName;
   final String? assigneeEmail;
+  final String? assigneeId;
   final bool assignedToMe;
   final DateTime? updated;
   final DateTime? statusChangedAt;
@@ -123,6 +124,7 @@ class Ticket {
     required this.projectName,
     this.assigneeName,
     this.assigneeEmail,
+    this.assigneeId,
     this.assignedToMe = false,
     this.updated,
     this.statusChangedAt,
@@ -164,6 +166,7 @@ class Ticket {
       projectName: (project['name'] ?? '').toString(),
       assigneeName: assignee?['displayName']?.toString(),
       assigneeEmail: email,
+      assigneeId: assignee?['accountId']?.toString(),
       assignedToMe:
           (myAccountId != null && assignee?['accountId'] == myAccountId) ||
               (email != null && email.toLowerCase() == myEmail?.toLowerCase()),
@@ -186,6 +189,7 @@ class Ticket {
         projectName: projectName,
         assigneeName: assigneeName,
         assigneeEmail: assigneeEmail,
+        assigneeId: assigneeId,
         assignedToMe: assignedToMe,
         updated: DateTime.now(),
         statusChangedAt: DateTime.now(),

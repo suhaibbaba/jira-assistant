@@ -1,22 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:triage/l10n/gen/app_localizations.dart';
+import 'package:triage/models/person.dart';
 import 'package:triage/state/app_state.dart';
 import 'package:triage/theme/app_theme.dart';
 import 'package:triage/widgets/ui/ui.dart';
 
 /// A name, typed freely or picked from the people in Jira after an "@".
+/// With [onPicked] only a pick counts, and the field empties for the next one.
 class PersonField extends StatefulWidget {
   final TextEditingController controller;
-  final String label;
+  final String? label;
+  final String? hint;
   final String? errorText;
-  final VoidCallback onSubmitted;
+  final VoidCallback? onSubmitted;
+  final ValueChanged<Person>? onPicked;
+
+  /// Narrows down who is offered.
+  final bool Function(Person)? where;
 
   const PersonField({
     super.key,
     required this.controller,
-    required this.label,
-    required this.onSubmitted,
+    this.label,
+    this.hint,
+    this.onSubmitted,
+    this.onPicked,
+    this.where,
     this.errorText,
   });
 
@@ -26,11 +36,11 @@ class PersonField extends StatefulWidget {
 
   /// The people an "@" search finds: every typed word starts one of the words
   /// in the name.
-  static Iterable<String> matches(List<String> people, String text) {
+  static Iterable<Person> matches(Iterable<Person> people, String text) {
     if (!text.trimLeft().startsWith('@')) return const [];
     final typed = nameIn(text).toLowerCase().split(RegExp(r'\s+'));
-    return people.where((name) {
-      final words = name.toLowerCase().split(RegExp(r'\s+'));
+    return people.where((person) {
+      final words = person.name.toLowerCase().split(RegExp(r'\s+'));
       return typed.every((t) => words.any((w) => w.startsWith(t)));
     });
   }
@@ -60,17 +70,26 @@ class _PersonFieldState extends State<PersonField> {
   @override
   Widget build(BuildContext context) {
     final app = context.read<AppState>();
-    return RawAutocomplete<String>(
+    return RawAutocomplete<Person>(
       textEditingController: widget.controller,
       focusNode: _focus,
       optionsBuilder: (value) async => value.text.trimLeft().startsWith('@')
-          ? PersonField.matches(await app.loadPeople(), value.text)
+          ? PersonField.matches(
+              (await app.loadPeople()).where(widget.where ?? (_) => true),
+              value.text)
           : const [],
+      displayStringForOption: (person) => person.name,
+      onSelected: (person) {
+        final onPicked = widget.onPicked;
+        if (onPicked == null) return;
+        widget.controller.clear();
+        onPicked(person);
+      },
       fieldViewBuilder: (context, controller, focus, choose) => AppTextField(
         controller: controller,
         focusNode: focus,
         label: widget.label,
-        hint: AppLocalizations.of(context).boardAddSentByHint,
+        hint: widget.hint ?? AppLocalizations.of(context).boardAddSentByHint,
         labelAbove: true,
         errorText: widget.errorText,
         onSubmitted: (_) {
@@ -78,7 +97,7 @@ class _PersonFieldState extends State<PersonField> {
           choose();
           // Enter on a highlighted person only picks them.
           if (controller.text == before) {
-            widget.onSubmitted();
+            widget.onSubmitted?.call();
           } else {
             focus.requestFocus();
           }
@@ -115,10 +134,10 @@ class _PersonFieldState extends State<PersonField> {
 }
 
 class _PeopleList extends StatefulWidget {
-  final List<String> people;
+  final List<Person> people;
   final int highlighted;
   final double rowHeight;
-  final ValueChanged<String> onChoose;
+  final ValueChanged<Person> onChoose;
 
   const _PeopleList({
     required this.people,
@@ -171,7 +190,7 @@ class _PeopleListState extends State<_PeopleList> {
             color: i == widget.highlighted ? AppColors.accentSoft : null,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             alignment: Alignment.centerLeft,
-            child: Text(widget.people[i],
+            child: Text(widget.people[i].name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 13, color: AppColors.text)),

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:triage/models/board_status.dart';
 import 'package:triage/models/ticket.dart';
+import 'package:triage/models/person.dart';
 import 'package:triage/models/settings.dart';
 
 enum SyncErrorKind { none, network, auth, server, unknown }
@@ -174,25 +175,26 @@ class JiraService {
 
   /// The names of everyone who can sign in, without apps and closed accounts.
   /// Null when Jira does not let this account see its users.
-  Future<List<String>?> people() async {
+  Future<List<Person>?> people() async {
     const pageSize = 1000;
-    final names = <String>{};
+    final found = <String, Person>{};
     // Jira may return short pages, so only an empty one is the end.
     for (var page = 0; page < 10; page++) {
       final users = await _getJson('/rest/api/3/users/search',
           {'startAt': '${page * pageSize}', 'maxResults': '$pageSize'});
-      if (users is! List) return names.isEmpty ? null : names.toList();
+      if (users is! List) return found.isEmpty ? null : found.values.toList();
       if (users.isEmpty) break;
       for (final u in users.whereType<Map>()) {
         final name = (u['displayName'] ?? '').toString().trim();
+        final id = u['accountId']?.toString();
         if (u['accountType'] == 'atlassian' &&
             u['active'] != false &&
             name.isNotEmpty) {
-          names.add(name);
+          found[id ?? name] = Person(name: name, accountId: id);
         }
       }
     }
-    return names.toList();
+    return found.values.toList();
   }
 
   /// The statuses on the project's board, in column order. Projects without a
@@ -281,10 +283,13 @@ class JiraService {
       'reporter = currentUser() AND resolution = EMPTY ORDER BY updated DESC';
 
   static String teamJql(List<TeamMember> team) {
-    final emails = team.map((m) => '"${m.email}"').join(', ');
-    if (emails.isEmpty) {
+    final ids = team
+        .where((m) => m.jiraId.isNotEmpty)
+        .map((m) => '"${m.jiraId}"')
+        .join(', ');
+    if (ids.isEmpty) {
       return 'assignee = currentUser() AND resolution = EMPTY ORDER BY updated DESC';
     }
-    return 'assignee in ($emails) AND resolution = EMPTY ORDER BY updated DESC';
+    return 'assignee in ($ids) AND resolution = EMPTY ORDER BY updated DESC';
   }
 }

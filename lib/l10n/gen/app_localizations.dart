@@ -487,23 +487,11 @@ abstract class AppLocalizations {
   /// **'Calendar'**
   String get settingsCalendarDays;
 
-  /// No description provided for @settingsNameHint.
+  /// No description provided for @settingsTeamHint.
   ///
   /// In en, this message translates to:
-  /// **'Name'**
-  String get settingsNameHint;
-
-  /// No description provided for @settingsEmailHint.
-  ///
-  /// In en, this message translates to:
-  /// **'email@company.com'**
-  String get settingsEmailHint;
-
-  /// No description provided for @settingsAddMember.
-  ///
-  /// In en, this message translates to:
-  /// **'Add'**
-  String get settingsAddMember;
+  /// **'Type @ to add someone from Jira'**
+  String get settingsTeamHint;
 
   /// No description provided for @settingsDisconnect.
   ///

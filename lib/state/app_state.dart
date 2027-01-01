@@ -9,6 +9,7 @@ import 'package:triage/l10n/gen/app_localizations.dart';
 import 'package:triage/models/board_status.dart';
 import 'package:triage/models/needs_you.dart';
 import 'package:triage/models/ticket.dart';
+import 'package:triage/models/person.dart';
 import 'package:triage/models/settings.dart';
 import 'package:triage/models/attention_item.dart';
 import 'package:triage/models/time_log.dart';
@@ -62,7 +63,7 @@ class AppState extends ChangeNotifier {
   Map<String, List<BoardStatus>> _boardStatuses = {};
   final Set<String> _boardsLoaded = {};
   bool _syncAgain = false;
-  Future<List<String>?>? _people;
+  Future<List<Person>?>? _people;
 
   /// When I last opened a ticket or pull request; older comments are not new.
   Map<String, DateTime> _seenActivity = {};
@@ -651,19 +652,20 @@ class AppState extends ChangeNotifier {
   List<Ticket> get _visibleTickets {
     return _tickets.where((t) {
       if (settings.hiddenProjectKeys.contains(t.projectKey)) return false;
-      if (scope == ViewScope.team) {
-        final visibleEmails = settings.team
-            .where((m) => m.visible)
-            .map((m) => m.email.toLowerCase())
-            .toSet();
-        if (t.assigneeEmail != null &&
-            !visibleEmails.contains(t.assigneeEmail!.toLowerCase()) &&
-            !t.isEstimateRequest) {
-          return false;
-        }
-      }
-      return true;
+      return t.isEstimateRequest || _isOfShownTeammate(t);
     }).toList();
+  }
+
+  /// False on the team view for tickets of people who are switched off there.
+  bool _isOfShownTeammate(Ticket t) {
+    if (scope != ViewScope.team) return true;
+    for (final m in settings.team) {
+      if (m.isAssignee(accountId: t.assigneeId, email: t.assigneeEmail)) {
+        return m.visible;
+      }
+    }
+    // A member saved by email can't be matched when Jira hides the address.
+    return t.assigneeEmail == null;
   }
 
   Map<String, List<Ticket>> get groupedByStatus {
@@ -723,16 +725,7 @@ class AppState extends ChangeNotifier {
     for (final t in _tickets) {
       if (t.projectKey.isEmpty || t.isEstimateRequest) continue;
       if (!settings.isStatusVisible(t.status, t.statusCategory)) continue;
-      if (scope == ViewScope.team) {
-        final visibleEmails = settings.team
-            .where((m) => m.visible)
-            .map((m) => m.email.toLowerCase())
-            .toSet();
-        if (t.assigneeEmail != null &&
-            !visibleEmails.contains(t.assigneeEmail!.toLowerCase())) {
-          continue;
-        }
-      }
+      if (!_isOfShownTeammate(t)) continue;
       final e = map[t.projectKey]!;
       map[t.projectKey] = (name: e.name, count: e.count + 1);
     }
@@ -794,16 +787,20 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addTeamMember(String name, String email) async {
-    settings.team.add(TeamMember(name: name, email: email));
+  Future<void> addTeamMember(Person person) async {
+    final id = person.accountId;
+    if (id == null || settings.team.any((m) => m.accountId == id)) return;
+    settings.team.add(TeamMember(name: person.name, accountId: id));
     await _storage.saveSettings(settings);
     notifyListeners();
+    if (scope == ViewScope.team) await sync();
   }
 
   Future<void> removeTeamMember(TeamMember m) async {
     settings.team.remove(m);
     await _storage.saveSettings(settings);
     notifyListeners();
+    if (scope == ViewScope.team) await sync();
   }
 
   Future<void> saveSettings() async {
@@ -826,20 +823,33 @@ class AppState extends ChangeNotifier {
 
   /// Everyone in Jira, by name. Read once per run. When Jira refuses, the
   /// people on the loaded tickets and in the team list.
-  Future<List<String>> loadPeople() async {
+  Future<List<Person>> loadPeople() async {
     final jira = _jira;
     final all = await (_people ??= jira?.people());
     if (all == null && _jira == jira) _people = null;
-    final names = all?.toSet() ??
-        {
-          for (final m in settings.team) m.name,
-          for (final t in _tickets) ...[
-            if (t.assigneeName case final name?) name,
-            for (final c in t.comments) c.author,
-          ],
-        };
-    return names.where((n) => n.isNotEmpty).toList()
-      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    final people = all?.toList() ?? _knownPeople();
+    return people
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  }
+
+  List<Person> _knownPeople() {
+    final byName = <String, Person>{};
+    void add(String? name, [String? id]) {
+      if (name == null || name.isEmpty) return;
+      if (byName[name]?.accountId != null) return;
+      byName[name] = Person(name: name, accountId: id);
+    }
+
+    for (final m in settings.team) {
+      add(m.name, m.accountId);
+    }
+    for (final t in _tickets) {
+      add(t.assigneeName, t.assigneeId);
+      for (final c in t.comments) {
+        add(c.author);
+      }
+    }
+    return byName.values.toList();
   }
 
   Future<bool> addAttention(String key, String requestedBy) async {

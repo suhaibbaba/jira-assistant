@@ -133,7 +133,12 @@ Future<AppState> demoState(
                   ('Samir Old', 'atlassian', false),
                   ('Sales Bot', 'app', true),
                 ])
-                  {'displayName': name, 'accountType': type, 'active': active}
+                  {
+                    'displayName': name,
+                    'accountId': name,
+                    'accountType': type,
+                    'active': active
+                  }
             ]),
           _ => http.Response('{}', 404),
         }),

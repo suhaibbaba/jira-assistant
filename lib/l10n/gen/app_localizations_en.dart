@@ -228,13 +228,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsCalendarDays => 'Calendar';
 
   @override
-  String get settingsNameHint => 'Name';
-
-  @override
-  String get settingsEmailHint => 'email@company.com';
-
-  @override
-  String get settingsAddMember => 'Add';
+  String get settingsTeamHint => 'Type @ to add someone from Jira';
 
   @override
   String get settingsDisconnect => 'Disconnect & erase all data';

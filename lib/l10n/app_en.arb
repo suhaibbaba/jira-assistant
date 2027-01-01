@@ -110,9 +110,7 @@
   "settingsAgingCounts": "Aging counts",
   "settingsBusinessDays": "Business days",
   "settingsCalendarDays": "Calendar",
-  "settingsNameHint": "Name",
-  "settingsEmailHint": "email@company.com",
-  "settingsAddMember": "Add",
+  "settingsTeamHint": "Type @ to add someone from Jira",
   "settingsDisconnect": "Disconnect & erase all data",
 
   "timeTitle": "Time tracking",
