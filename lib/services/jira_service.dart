@@ -28,6 +28,9 @@ class JiraService {
 
   String? _accountId;
 
+  /// My name in Jira, once a search has run.
+  String? myName;
+
   Map<String, String> get _headers {
     final basic = base64Encode(utf8.encode('${creds.email}:${creds.token}'));
     return {
@@ -44,7 +47,9 @@ class JiraService {
               headers: _headers)
           .timeout(const Duration(seconds: 15));
       if (res.statusCode == 200) {
-        _accountId = (jsonDecode(res.body) as Map)['accountId']?.toString();
+        final me = jsonDecode(res.body) as Map;
+        _accountId = me['accountId']?.toString();
+        myName = me['displayName']?.toString();
       }
     } catch (_) {}
   }

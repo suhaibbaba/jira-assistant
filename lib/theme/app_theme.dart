@@ -14,8 +14,9 @@ ThemeData buildAppTheme() {
   const dialogShape = RoundedRectangleBorder(borderRadius: AppRadius.br14);
   return ThemeData(
     useMaterial3: true,
+    visualDensity: VisualDensity.compact,
+    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     fontFamily: AppTypography.family,
-    fontFamilyFallback: const [AppTypography.bundledFamily],
     extensions: [AppColors.isDark ? DeskTheme.dark : DeskTheme.light],
     scaffoldBackgroundColor: AppColors.bgContent,
     colorScheme: ColorScheme.fromSeed(
@@ -29,8 +30,8 @@ ThemeData buildAppTheme() {
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
     appBarTheme: AppBarTheme(
-      backgroundColor: AppColors.header,
-      foregroundColor: AppColors.onHeader,
+      backgroundColor: AppColors.bgContent,
+      foregroundColor: AppColors.text,
       elevation: 0,
       scrolledUnderElevation: 0,
     ),

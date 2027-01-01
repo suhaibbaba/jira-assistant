@@ -80,6 +80,17 @@ String jiraText(dynamic node) {
 }
 
 /// "5m", "3h", "2d", or a date once it is a week old.
+/// Time since [at] in at most three characters: "5m", "3h", "12d", "20w", "1y".
+String compactAge(DateTime? at) {
+  if (at == null) return '';
+  final t = DateTime.now().difference(at);
+  if (t.inDays >= 365) return '${t.inDays ~/ 365}y';
+  if (t.inDays >= 100) return '${t.inDays ~/ 7}w';
+  if (t.inDays >= 1) return '${t.inDays}d';
+  if (t.inHours >= 1) return '${t.inHours}h';
+  return '${t.inMinutes}m';
+}
+
 String shortAgo(DateTime? at) {
   if (at == null) return '';
   final diff = DateTime.now().difference(at);
@@ -240,13 +251,7 @@ class Ticket {
     return count;
   }
 
-  String get ageLabel {
-    final t = timeInStatus;
-    if (t == null) return '';
-    if (t.inDays >= 1) return '${t.inDays}d';
-    if (t.inHours >= 1) return '${t.inHours}h';
-    return '${t.inMinutes}m';
-  }
+  String get ageLabel => compactAge(statusChangedAt);
 
   String get updatedLabel => shortAgo(updated);
 

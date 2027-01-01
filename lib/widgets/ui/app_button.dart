@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:triage/theme/app_theme.dart';
-import 'package:triage/widgets/ui/glass_surface.dart';
 
 class AppButton extends StatelessWidget {
   final String label;
@@ -28,7 +27,7 @@ class AppButton extends StatelessWidget {
   }
 }
 
-/// Anything clickable on the glass screens: tells [builder] when to look
+/// Anything clickable in the main window: tells [builder] when to look
 /// hovered, and draws a ring around the control the keyboard is on.
 class DeskPressable extends StatefulWidget {
   final VoidCallback? onTap;
@@ -79,14 +78,12 @@ class _DeskPressableState extends State<DeskPressable> {
   }
 }
 
-enum DeskButtonStyle { glass, primary, claude }
+enum DeskButtonStyle { plain, primary, claude }
 
 /// A pill-shaped button with a label.
 class DeskButton extends StatelessWidget {
   final String label;
   final IconData? icon;
-  final Widget? leading;
-  final IconData? trailingIcon;
   final VoidCallback? onTap;
   final DeskButtonStyle style;
 
@@ -95,75 +92,41 @@ class DeskButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.icon,
-    this.leading,
-    this.trailingIcon,
-    this.style = DeskButtonStyle.glass,
+    this.style = DeskButtonStyle.plain,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = DeskTheme.of(context);
-    final (text, fill, hover, border, shadow) = switch (style) {
-      DeskButtonStyle.glass => (
-          t.textPrimary,
-          t.buttonFill,
-          t.buttonHover,
-          t.buttonBorder,
-          t.buttonShadow
-        ),
-      DeskButtonStyle.primary => (
-          t.onAccent,
-          t.accent,
-          t.accentHover,
-          Colors.transparent,
-          t.primaryShadow
-        ),
-      DeskButtonStyle.claude => (
-          t.claudeText,
-          t.claudeFill,
-          t.claudeHover,
-          t.buttonBorder,
-          t.buttonShadow
-        ),
+    final (text, fill, hover) = switch (style) {
+      DeskButtonStyle.plain => (t.textPrimary, t.controlFill, t.keyFill),
+      DeskButtonStyle.primary => (t.onAccent, t.accent, t.accentHover),
+      DeskButtonStyle.claude => (t.claudeText, t.claudeFill, t.claudeHover),
     };
-    final radius = BorderRadius.circular(t.controlHeight / 2);
     return Semantics(
       button: true,
       child: DeskPressable(
         onTap: onTap,
-        borderRadius: radius,
-        builder: (context, hovered) => OuterShadow(
-          shadow: shadow,
-          borderRadius: radius,
-          child: AnimatedContainer(
-            duration: DeskTheme.motion(context),
-            constraints: BoxConstraints(minHeight: t.controlHeight),
-            padding: const EdgeInsets.symmetric(horizontal: 11),
-            decoration: BoxDecoration(
-              color: hovered ? hover : fill,
-              borderRadius: radius,
-              border: Border.all(color: border),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (leading != null) ...[leading!, const SizedBox(width: 6)],
-                if (icon != null) ...[
-                  Icon(icon, size: t.iconSize, color: text),
-                  const SizedBox(width: 6),
-                ],
-                Flexible(
-                  child: Text(label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.button.copyWith(color: text)),
-                ),
-                if (trailingIcon != null) ...[
-                  const SizedBox(width: 6),
-                  Icon(trailingIcon, size: t.iconSize, color: t.textSecondary),
-                ],
+        borderRadius: t.roundRadius,
+        builder: (context, hovered) => Container(
+          height: t.controlHeight,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+              color: hovered ? hover : fill, borderRadius: t.roundRadius),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: t.smallIcon, color: text),
+                const SizedBox(width: 5),
               ],
-            ),
+              Flexible(
+                child: Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.button.copyWith(color: text)),
+              ),
+            ],
           ),
         ),
       ),
@@ -177,18 +140,28 @@ class DeskIconButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback? onTap;
+  final double? size;
+  final double? iconSize;
+  final Color? color;
+  final Color? fill;
+  final Color? hoverFill;
 
   const DeskIconButton({
     super.key,
     required this.icon,
     required this.tooltip,
     required this.onTap,
+    this.size,
+    this.iconSize,
+    this.color,
+    this.fill,
+    this.hoverFill,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = DeskTheme.of(context);
-    final radius = BorderRadius.circular(t.controlHeight / 2);
+    final side = size ?? t.toolButtonSize;
     return Tooltip(
       message: tooltip,
       excludeFromSemantics: true,
@@ -197,21 +170,15 @@ class DeskIconButton extends StatelessWidget {
         label: tooltip,
         child: DeskPressable(
           onTap: onTap,
-          borderRadius: radius,
-          builder: (context, hovered) => OuterShadow(
-            shadow: t.buttonShadow,
-            borderRadius: radius,
-            child: AnimatedContainer(
-              duration: DeskTheme.motion(context),
-              width: t.controlHeight,
-              height: t.controlHeight,
-              decoration: BoxDecoration(
-                color: hovered ? t.buttonHover : t.buttonFill,
-                shape: BoxShape.circle,
-                border: Border.all(color: t.buttonBorder),
-              ),
-              child: Icon(icon, size: t.iconSize, color: t.textPrimary),
-            ),
+          borderRadius: t.roundRadius,
+          builder: (context, hovered) => Container(
+            width: side,
+            height: side,
+            decoration: BoxDecoration(
+                color: hovered ? hoverFill ?? t.controlFill : fill,
+                shape: BoxShape.circle),
+            child: Icon(icon,
+                size: iconSize ?? t.toolIcon, color: color ?? t.toolbarIcon),
           ),
         ),
       ),

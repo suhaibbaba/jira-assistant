@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:triage/l10n/gen/app_localizations.dart';
+import 'package:triage/models/pull_request.dart';
 import 'package:triage/models/ticket.dart';
 import 'package:triage/state/app_state.dart';
 import 'package:triage/theme/app_theme.dart';
-import 'package:triage/widgets/pull_request_tile.dart';
-import 'package:triage/widgets/ticket_tile.dart';
-import 'package:triage/widgets/ui/ui.dart';
+import 'package:triage/widgets/desk_page.dart';
+import 'package:triage/widgets/pull_request_row.dart';
+import 'package:triage/widgets/ticket_group.dart';
+import 'package:triage/widgets/ticket_row.dart';
 
 /// Only what waits for me, from Jira and GitHub, in one list.
 class NeedsYouView extends StatelessWidget {
@@ -19,50 +21,48 @@ class NeedsYouView extends StatelessWidget {
     final t = DeskTheme.of(context);
     final mine = app.needsYou;
 
-    List<Widget> section(String title, List<Widget> cards) => [
-          if (cards.isNotEmpty) ...[
-            Padding(
-              padding: EdgeInsets.only(bottom: t.cardGap),
-              child: SectionHeader(title: title, count: cards.length),
-            ),
-            ...cards,
-            SizedBox(height: t.cardGap),
-          ],
-        ];
-    List<Widget> tickets(List<Ticket> list, {bool age = false}) => [
-          for (final ticket in list)
-            TicketTile(
-                key: ValueKey(ticket.key), ticket: ticket, showAgePill: age),
-        ];
+    Widget? tickets(String id, String title, Color dot, List<Ticket> all,
+        {bool age = false}) {
+      final items = all.where(app.isTicketFound).toList();
+      if (items.isEmpty) return null;
+      return TicketGroup<Ticket>(
+        id: 'needs:$id',
+        title: title,
+        dotColor: dot,
+        items: items,
+        rowBuilder: (ticket, isLast) => TicketRow(
+            key: ValueKey(ticket.key),
+            ticket: ticket,
+            isLast: isLast,
+            highlightAge: age),
+      );
+    }
 
-    final rows = [
-      ...section(l10n.needsYouComments, tickets(mine.comments)),
-      ...section(l10n.needsYouPullRequests, [
-        for (final pr in mine.pullRequests)
-          PullRequestTile(key: ValueKey(pr.id), pr: pr),
-      ]),
-      ...section(l10n.needsYouEstimates, tickets(mine.estimates)),
-      ...section(l10n.needsYouAging, tickets(mine.aging, age: true)),
-      if (mine.count == 0)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 60),
-          child: Center(
-            child: app.isSyncing
-                ? const CircularProgressIndicator(strokeWidth: 2.5)
-                : Text(l10n.needsYouEmpty,
-                    textAlign: TextAlign.center, style: t.bodySecondary),
-          ),
+    final prs = mine.pullRequests.where(app.isPullRequestFound).toList();
+    final groups = [
+      tickets('comments', l10n.needsYouComments, t.accent, mine.comments),
+      if (prs.isNotEmpty)
+        TicketGroup<PullRequest>(
+          id: 'needs:pull requests',
+          title: l10n.needsYouPullRequests,
+          dotColor: t.review,
+          items: prs,
+          rowBuilder: (pr, isLast) =>
+              PullRequestRow(key: ValueKey(pr.id), pr: pr, isLast: isLast),
         ),
-    ];
+      tickets('estimates', l10n.needsYouEstimates, t.success, mine.estimates),
+      tickets('aging', l10n.needsYouAging, t.warning, mine.aging, age: true),
+    ].nonNulls.toList();
 
-    return VerticalClip(
-      child: ListView.builder(
-        clipBehavior: Clip.none,
-        padding:
-            EdgeInsets.fromLTRB(t.pagePadding, t.gap, t.pagePadding, t.gap),
-        itemCount: rows.length,
-        itemBuilder: (_, i) => rows[i],
-      ),
+    return DeskPage(
+      title: l10n.mainNeedsYou,
+      slivers: groups,
+      empty: groups.isNotEmpty
+          ? null
+          : app.isSyncing && mine.count == 0
+              ? const CircularProgressIndicator(strokeWidth: 2.5)
+              : Text(mine.count == 0 ? l10n.needsYouEmpty : l10n.searchNothing,
+                  textAlign: TextAlign.center, style: t.bodySecondary),
     );
   }
 }

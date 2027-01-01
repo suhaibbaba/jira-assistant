@@ -110,9 +110,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardNoTicketsMatch => 'No tickets match your current filters.';
 
   @override
-  String get boardDragToReorder => 'Drag to reorder';
-
-  @override
   String get statusNeedsAttention => 'Needs Attention';
 
   @override
@@ -357,24 +354,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sidebarTeammates => 'Teammates';
 
   @override
-  String get sidebarShowStatuses => 'Show statuses';
-
-  @override
   String get sidebarProjects => 'Projects';
 
   @override
   String cardAgePill(String age, String status) {
     return '$age in $status';
-  }
-
-  @override
-  String cardProjectOnly(String project) {
-    return '$project';
-  }
-
-  @override
-  String cardProjectWithType(String project, String type) {
-    return '$project · $type';
   }
 
   @override
@@ -443,11 +427,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mainNeedsYou => 'Needs you';
 
   @override
-  String mainNeedsYouCount(int count) {
-    return 'Needs you · $count';
-  }
-
-  @override
   String get needsYouComments => 'New comments';
 
   @override
@@ -494,11 +473,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mainPullRequests => 'Pull requests';
-
-  @override
-  String mainPullRequestsCount(int count) {
-    return 'Pull requests · $count';
-  }
 
   @override
   String get sidebarCreated => 'Created';
@@ -753,4 +727,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String statusChangeFailed(String ticket, String reason) {
     return 'Could not move $ticket: $reason';
   }
+
+  @override
+  String get sidebarSearch => 'Search';
+
+  @override
+  String get sidebarSearchClear => 'Clear search';
+
+  @override
+  String get sidebarStatuses => 'Statuses';
+
+  @override
+  String get sidebarOpen => 'Show sidebar';
+
+  @override
+  String get boardSyncNow => 'Sync now';
+
+  @override
+  String boardShowMore(int count) {
+    return 'Show $count more';
+  }
+
+  @override
+  String get searchNothing => 'Nothing matches your search.';
+
+  @override
+  String get settingsDensity => 'List rows';
+
+  @override
+  String get settingsDensityCompact => 'Compact';
+
+  @override
+  String get settingsDensityComfortable => 'Comfortable';
 }

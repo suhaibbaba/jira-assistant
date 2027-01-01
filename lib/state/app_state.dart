@@ -69,6 +69,9 @@ class AppState extends ChangeNotifier {
   Map<String, DateTime> _seenActivity = {};
 
   MainView view = MainView.tickets;
+
+  /// What is typed in the search field; it narrows down every list.
+  String search = '';
   Map<String, String> _githubTokens = {};
   Map<String, PullRequestResult> _pullRequests = {};
   bool isSyncingPullRequests = false;
@@ -212,6 +215,7 @@ class AppState extends ChangeNotifier {
     _pullRequests = {};
     _boardStatuses = {};
     view = MainView.tickets;
+    search = '';
     conn = ConnState.unconfigured;
     statusMessage = null;
     lastSyncedAt = null;
@@ -257,6 +261,11 @@ class AppState extends ChangeNotifier {
 
     isSyncing = false;
     if (_jira == null) return;
+    if (jira.myName case final name? when name != settings.userName) {
+      settings.userName = name;
+      // ignore: unawaited_futures
+      _storage.saveSettings(settings);
+    }
     if (involvingMe.ok && _jira == jira) {
       _involvingMe = involvingMe.tickets;
       _tellTurns('jira', _ticketTurns());
@@ -573,6 +582,35 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setSearch(String text) {
+    if (text == search) return;
+    search = text;
+    notifyListeners();
+  }
+
+  bool _found(Iterable<String?> texts) {
+    final all = texts.nonNulls.join(' ').toLowerCase();
+    return search.toLowerCase().trim().split(RegExp(r'\s+')).every(all.contains);
+  }
+
+  bool isTicketFound(Ticket t) =>
+      _found([t.key, t.summary, t.projectName, t.assigneeName]);
+
+  bool isPullRequestFound(PullRequest pr) =>
+      _found([pr.id, pr.title, pr.author, pr.branch, ...pr.ticketKeys]);
+
+  void toggleGroup(String id) {
+    if (!settings.collapsedGroups.remove(id)) settings.collapsedGroups.add(id);
+    _storage.saveSettings(settings);
+    notifyListeners();
+  }
+
+  void setDensity(RowDensity density) {
+    settings.density = density;
+    _storage.saveSettings(settings);
+    notifyListeners();
+  }
+
   /// GitHub repos seen in pull requests, as suggestions for Claude Code.
   List<String> get knownRepos =>
       pullRequests.map((pr) => pr.repo).toSet().toList()..sort();
@@ -731,6 +769,15 @@ class AppState extends ChangeNotifier {
     }
     return map;
   }
+
+  /// Whether rows need to say which project they belong to.
+  bool get showsSeveralProjects =>
+      _tickets
+          .map((t) => t.projectKey)
+          .where((k) => !settings.hiddenProjectKeys.contains(k))
+          .toSet()
+          .length >
+      1;
 
   /// Tickets nobody has started that arrived since the last working day.
   List<Ticket> get newTickets => _visibleTickets

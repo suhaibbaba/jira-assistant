@@ -68,6 +68,9 @@ class TeamMember {
       visible: j['visible'] ?? true);
 }
 
+/// How tall the rows of the lists are.
+enum RowDensity { compact, comfortable }
+
 class AppSettings {
   String domain;
   String email;
@@ -93,6 +96,14 @@ class AppSettings {
   /// "system", "light" or "dark".
   String themeMode;
 
+  RowDensity density;
+
+  /// The lists closed by hand, by group id.
+  Set<String> collapsedGroups;
+
+  /// My name in Jira, as last read.
+  String userName;
+
   /// Where to open Claude Code: Jira project key or GitHub repo → a GitHub
   /// "owner/name" or a folder path.
   Map<String, String> claudeTargets;
@@ -111,12 +122,16 @@ class AppSettings {
     Set<String>? hiddenProjectKeys,
     this.notifications = true,
     this.themeMode = 'system',
+    this.density = RowDensity.compact,
+    Set<String>? collapsedGroups,
+    this.userName = '',
     Map<String, bool>? statusVisible,
     Map<String, String>? claudeTargets,
   })  : agingRules = agingRules ?? _defaultAgingRules(),
         team = team ?? [],
         hiddenProjectKeys = hiddenProjectKeys ?? {},
         claudeTargets = claudeTargets ?? {},
+        collapsedGroups = collapsedGroups ?? {},
         statusVisible = statusVisible ?? {};
 
   /// Everything shows unless switched off, except finished work.
@@ -162,6 +177,9 @@ class AppSettings {
         'statusVisible': statusVisible,
         'notifications': notifications,
         'theme': themeMode,
+        'density': density.name,
+        'collapsed': collapsedGroups.toList(),
+        'userName': userName,
         'claudeTargets': claudeTargets,
       });
 
@@ -186,6 +204,9 @@ class AppSettings {
           (j['statuses'] is List ? _fromVisibleList(j['statuses']) : {}),
       notifications: j['notifications'] ?? true,
       themeMode: j['theme'] ?? 'system',
+      density: RowDensity.values.asNameMap()[j['density']] ?? RowDensity.compact,
+      collapsedGroups: (j['collapsed'] as List?)?.cast<String>().toSet(),
+      userName: j['userName'] ?? '',
       claudeTargets: (j['claudeTargets'] as Map?)?.cast<String, String>() ?? {},
     );
   }

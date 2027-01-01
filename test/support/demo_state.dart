@@ -40,7 +40,12 @@ Map<String, dynamic> _issue(int i) => {
         'summary': _summaries[i % _summaries.length],
         'status': _status(i % 4 == 3 ? 2 : 0),
         'priority': {'name': 'Medium'},
-        'issuetype': {'name': 'Task'},
+        'issuetype': {
+          'name': const ['Task', 'Story', 'Bug'][i % 3]
+        },
+        'statuscategorychangedate': DateTime.now()
+            .subtract(Duration(hours: 9 * i + 1))
+            .toIso8601String(),
         'project': i.isEven
             ? {'key': 'SHOP', 'name': 'Shop'}
             : {'key': 'BACK', 'name': 'Back office'},
@@ -104,7 +109,8 @@ Future<AppState> demoState(
   final app = AppState(
     notifications: notifications ?? FakeNotifications(),
     jiraClient: MockClient((req) async => switch (req.url.path) {
-          '/rest/api/3/myself' => json({'accountId': 'me'}),
+          '/rest/api/3/myself' =>
+            json({'accountId': 'me', 'displayName': 'Mia Me'}),
           '/rest/api/3/search/jql' => json({
               'issues': [
                 for (var i = 0; i < tickets; i++)
@@ -125,6 +131,8 @@ Future<AppState> demoState(
                 ]
               }
             ]),
+          '/rest/api/3/issue/SHOP-900' =>
+            json({..._issue(1), 'key': 'SHOP-900'}),
           '/rest/api/3/users/search' when users => json([
               if (req.url.queryParameters['startAt'] == '0')
                 for (final (name, type, active) in [

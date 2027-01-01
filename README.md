@@ -125,15 +125,22 @@ lib/
   state/
     app_state.dart              the brain: sync, retry backoff, grouping, actions
   theme/
-    app_theme.dart              Apple-style colors, status/priority palettes
+    desk_theme.dart             every color, size and radius of the main window
+    app_theme.dart              the theme, from the tokens and app_colors.dart
   widgets/
-    sidebar.dart                scope toggle, status checkboxes, projects, team
-    ticket_card.dart            card with clickable key + link icon
+    desk_sidebar.dart           search, views, filters, who is signed in
+    desk_toolbar.dart           sync, new ticket, other screens
+    desk_page.dart              the title and list every view uses
+    ticket_group.dart           a list that can be closed, with drag to reorder
+    ticket_row.dart             one ticket on one line
+    pull_request_row.dart       one pull request on one line
+    status_pill.dart            shows and changes a ticket's status
     ticket_detail_dialog.dart   popup shown when a card is tapped
   screens/
     connect_screen.dart         login
     needs_you_view.dart         everything that waits for you
-    board_screen.dart           main board + toolbar + sync button
+    board_screen.dart           the main window: sidebar + chosen view
+    tickets_view.dart           tickets by status
     digest_screen.dart          morning digest (aging + new)
     settings_screen.dart        aging rules, team, intervals
 ```
@@ -146,6 +153,9 @@ lib/
 - **Changing a status**: click the status on a card to see the moves Jira's workflow allows.
   This is the app's only write. Moves that need more details open the ticket in Jira.
 - **Statuses** come from each project's Jira board, in board order. Finished ones start hidden.
+- **Reordering**: drag a row up or down within its status. Priority still comes first.
+- **Search** narrows down whichever list is open.
+- **List rows** (Settings → Appearance): compact or comfortable.
 - **Theme**: follows the system, or pick light or dark in Settings or with the header button.
 - **Sync button** (top-right) with "Synced Xm ago"; auto-polls every 5/15/30 min.
 - **Offline / token errors**: keeps showing cached data, shows a bar, auto-retries

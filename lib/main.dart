@@ -79,6 +79,15 @@ class _TriageAppState extends State<TriageApp> with WidgetsBindingObserver {
       themeAnimationDuration: Duration.zero,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      // On macOS the page reaches under the window buttons. The other screens
+      // keep clear of them as they would of a phone's status bar.
+      builder: (context, child) => DeskTheme.hasFloatingWindowButtons
+          ? MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                  padding: EdgeInsets.only(
+                      top: DeskTheme.of(context).windowButtonsHeight)),
+              child: child!)
+          : child!,
       home: const _Root(),
     );
   }

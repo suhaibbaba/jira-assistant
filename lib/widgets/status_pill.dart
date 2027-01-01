@@ -8,15 +8,15 @@ import 'package:triage/theme/app_theme.dart';
 import 'package:triage/widgets/ui/ui.dart';
 
 /// Shows a ticket's status. A click lists the moves Jira allows for it.
-class StatusMenu extends StatefulWidget {
+class StatusPill extends StatefulWidget {
   final Ticket ticket;
-  const StatusMenu({super.key, required this.ticket});
+  const StatusPill({super.key, required this.ticket});
 
   @override
-  State<StatusMenu> createState() => _StatusMenuState();
+  State<StatusPill> createState() => _StatusPillState();
 }
 
-class _StatusMenuState extends State<StatusMenu> {
+class _StatusPillState extends State<StatusPill> {
   bool _busy = false;
 
   Future<void> _open() async {
@@ -70,22 +70,47 @@ class _StatusMenuState extends State<StatusMenu> {
     final ticket = widget.ticket;
     return Tooltip(
       message: AppLocalizations.of(context).statusChangeTooltip,
-      child: DeskButton(
-        label: ticket.status,
-        leading: SizedBox(
-          width: t.dotSize,
-          height: t.dotSize,
-          child: _busy
-              ? CircularProgressIndicator(
-                  strokeWidth: 1.5, color: t.textSecondary)
-              : DecoratedBox(
-                  decoration: BoxDecoration(
-                      color:
-                          t.statusColor(ticket.status, ticket.statusCategory),
-                      shape: BoxShape.circle)),
+      child: Semantics(
+        button: true,
+        child: DeskPressable(
+          onTap: _busy ? null : _open,
+          borderRadius: t.roundRadius,
+          builder: (context, hovered) => Container(
+            height: t.pillHeight,
+            constraints: BoxConstraints(maxWidth: t.pillMaxWidth),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+                color: t.pillFill,
+                borderRadius: t.roundRadius,
+                boxShadow: [t.pillShadow]),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_busy)
+                  SizedBox.square(
+                    dimension: t.pillDot,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 1.5, color: t.textSecondary),
+                  )
+                else
+                  DeskDot(t.statusColor(ticket.status, ticket.statusCategory),
+                      size: t.pillDot),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(ticket.status,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: hovered
+                          ? t.small.copyWith(color: t.accent)
+                          : t.small),
+                ),
+                const SizedBox(width: 3),
+                Icon(Icons.expand_more,
+                    size: t.pillChevron, color: t.textSecondary),
+              ],
+            ),
+          ),
         ),
-        trailingIcon: Icons.expand_more,
-        onTap: _busy ? null : _open,
       ),
     );
   }
@@ -101,19 +126,12 @@ class _MenuRow extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: t.dotSize,
-          height: t.dotSize,
-          decoration: BoxDecoration(
-              color: t.statusColor(move.to.name, move.to.category),
-              shape: BoxShape.circle),
-        ),
+        DeskDot(t.statusColor(move.to.name, move.to.category)),
         const SizedBox(width: 10),
         Text(move.to.name, style: t.body),
         if (move.needsJira) ...[
           const SizedBox(width: 8),
-          Icon(Icons.open_in_new,
-              size: t.smallIconSize, color: t.textSecondary),
+          Icon(Icons.open_in_new, size: t.rowIcon, color: t.textSecondary),
         ],
       ],
     );

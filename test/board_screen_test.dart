@@ -1,25 +1,29 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:triage/main.dart';
 import 'package:triage/models/settings.dart';
+import 'package:triage/models/ticket.dart';
 import 'package:triage/services/jira_service.dart';
 import 'package:triage/state/app_state.dart';
 import 'package:triage/theme/app_theme.dart';
 import 'package:triage/widgets/person_field.dart';
-import 'package:triage/widgets/sidebar.dart';
+import 'package:triage/widgets/desk_sidebar.dart';
+import 'package:triage/widgets/ticket_group.dart';
+import 'package:triage/widgets/ticket_row.dart';
 import 'package:triage/widgets/ui/ui.dart';
 
 import 'support/demo_state.dart';
 
 void main() {
   Future<AppState> show(WidgetTester tester, Size size,
-      {bool github = true}) async {
+      {bool github = true, int tickets = 9}) async {
     tester.view
       ..devicePixelRatio = 1
       ..physicalSize = size;
     addTearDown(tester.view.reset);
-    final app = (await tester.runAsync(() => demoState(github: github)))!;
+    final app = (await tester
+        .runAsync(() => demoState(github: github, tickets: tickets)))!;
     await tester.pumpWidget(
         ChangeNotifierProvider.value(value: app, child: const TriageApp()));
     await tester.pumpAndSettle();
@@ -45,23 +49,102 @@ void main() {
     });
   }
 
-  testWidgets('the filters are beside the list, or above it when narrow',
+  testWidgets('the sidebar is beside the list, or opens when narrow',
       (tester) async {
     await show(tester, const Size(1200, 900));
-    final heading = find.descendant(
-        of: find.byType(SectionHeader), matching: find.text('To Do'));
-    expect(tester.getTopRight(find.byType(Sidebar)).dx,
-        lessThan(tester.getTopLeft(heading).dx));
+    expect(tester.getTopRight(find.byType(DeskSidebar)).dx,
+        lessThan(tester.getTopLeft(find.byType(TicketRow).first).dx));
 
-    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.physicalSize = const Size(800, 900);
     await tester.pumpAndSettle();
-    expect(tester.getBottomLeft(find.byType(Sidebar)).dy,
-        lessThan(tester.getTopLeft(heading).dy));
+    expect(find.byType(DeskSidebar), findsNothing);
+    await tester.tap(find.byTooltip('Show sidebar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DeskSidebar), findsOneWidget);
+    await tester.tap(find.text('Needs you'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DeskSidebar), findsNothing);
+  });
+
+  testWidgets('at least 15 tickets fit a 1280 by 820 window', (tester) async {
+    await show(tester, const Size(1280, 820), tickets: 40);
+    final whole = find.byType(TicketRow).evaluate().where((e) {
+      final box = e.renderObject! as RenderBox;
+      return box.localToGlobal(Offset(0, box.size.height)).dy <= 820;
+    });
+    expect(whole.length, greaterThanOrEqualTo(15));
+    for (final e in whole) {
+      expect(e.size!.height, 36);
+    }
+  });
+
+  testWidgets('a long group is shortened, and can be closed', (tester) async {
+    final app = await show(tester, const Size(1200, 3000), tickets: 40);
+    final total = app.groupedByStatus['To Do']!.length;
+    expect(total, greaterThan(25));
+    await tester.tap(find.text('Show ${total - 25} more'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TicketRow), findsNWidgets(40));
+
+    final group = find.byKey(const ValueKey('status:To Do'));
+    await tester
+        .tap(find.descendant(of: group, matching: find.text('To Do')).first);
+    await tester.pumpAndSettle();
+    expect(app.settings.collapsedGroups, {'status:To Do'});
+    expect(find.byType(TicketRow), findsNWidgets(40 - total));
+    expect(find.byType(TicketGroup<Ticket>), findsNWidgets(2));
+  });
+
+  testWidgets('search narrows the list, also inside closed groups',
+      (tester) async {
+    final app = await show(tester, const Size(1200, 900));
+    app.toggleGroup('status:To Do');
+    await tester.enterText(find.byType(TextField), 'shop-104');
+    await tester.pumpAndSettle();
+    expect(find.byType(TicketRow), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(app.search, isEmpty);
+  });
+
+  testWidgets('a ticket sent to me names the sender and can be finished',
+      (tester) async {
+    final app = await show(tester, const Size(1200, 900));
+    await tester.runAsync(() => app.addAttention('SHOP-900', 'Sara'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('From Sara'), findsOneWidget);
+    // Still no overflow where there is the least room.
+    tester.view.physicalSize = const Size(480, 900);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(RegExp('^Done')));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(find.text('SHOP-900'), findsNothing);
+  });
+
+  testWidgets('the row size is a setting', (tester) async {
+    final app = await show(tester, const Size(1200, 900));
+    app.setDensity(RowDensity.comfortable);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(TicketRow).first).height, 44);
+    expect(AppSettings.fromRawJson(app.settings.toRawJson()).density,
+        RowDensity.comfortable);
+  });
+
+  testWidgets('the project shows only when there are several', (tester) async {
+    final app = await show(tester, const Size(1200, 900));
+    final project = find.descendant(
+        of: find.byType(TicketRow), matching: find.text('Shop'));
+    expect(project, findsWidgets);
+    app.toggleProjectHidden('BACK');
+    await tester.pumpAndSettle();
+    expect(find.byType(TicketRow), findsWidgets);
+    expect(project, findsNothing);
   });
 
   testWidgets('a click on a filter label switches it', (tester) async {
     final app = await show(tester, const Size(1200, 1000));
-    final filters = find.byType(Sidebar);
+    final filters = find.byType(DeskSidebar);
     await tester
         .tap(find.descendant(of: filters, matching: find.text('To Do')));
     await tester.pumpAndSettle();
@@ -76,7 +159,7 @@ void main() {
       (tester) async {
     final app = await show(tester, const Size(1200, 1000));
     final before = [for (final t in app.groupedByStatus['To Do']!) t.key];
-    final handles = find.byTooltip('Drag to reorder');
+    final handles = find.byType(TicketRow);
     final step =
         tester.getCenter(handles.at(1)) - tester.getCenter(handles.at(0));
     final drag = await tester.startGesture(tester.getCenter(handles.at(0)));
@@ -91,13 +174,13 @@ void main() {
     expect(after, [before[1], before[0], ...before.skip(2)]);
   });
 
-  testWidgets('controls are at least 28 high and icon buttons are named',
+  testWidgets('controls are at least 24 high and icon buttons are named',
       (tester) async {
     final semantics = tester.ensureSemantics();
     await show(tester, const Size(1200, 1000));
     for (final type in [DeskButton, DeskIconButton, KeyChip]) {
       for (final e in find.byType(type).evaluate()) {
-        expect(e.size!.height, greaterThanOrEqualTo(28), reason: '$type');
+        expect(e.size!.height, greaterThanOrEqualTo(24), reason: '$type');
       }
     }
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -251,8 +334,8 @@ void main() {
 
   test('status colors follow the name, then the category', () {
     expect(DeskTheme.light.statusColor('Won’t Do', 'done'),
-        const Color(0xFFF59E0B));
+        const Color(0xFFD98A1F));
     expect(DeskTheme.light.statusColor('Shipped', 'done'),
-        const Color(0xFF22C55E));
+        const Color(0xFF22A55B));
   });
 }

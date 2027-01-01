@@ -33,7 +33,6 @@ flutter:
     - assets/brand/codesonix_wide_dark.jpg
     - assets/fonts/Inter-LICENSE.txt
   fonts:
-    # Windows has no SF Pro; macOS uses its own system font.
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-Regular.ttf

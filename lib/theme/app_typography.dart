@@ -1,14 +1,9 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:triage/theme/app_colors.dart';
 
 class AppTypography {
-  /// The font in assets/fonts, for systems without SF Pro.
-  static const bundledFamily = 'Inter';
-
-  static String get family => defaultTargetPlatform == TargetPlatform.macOS
-      ? '.AppleSystemUIFont'
-      : bundledFamily;
+  /// The font in assets/fonts.
+  static const family = 'Inter';
 
   static TextStyle get heading => TextStyle(
       fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.text);

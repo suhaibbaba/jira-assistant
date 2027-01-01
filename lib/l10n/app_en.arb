@@ -61,7 +61,6 @@
     }
   },
   "boardNoTicketsMatch": "No tickets match your current filters.",
-  "boardDragToReorder": "Drag to reorder",
   "statusNeedsAttention": "Needs Attention",
 
   "connectSubtitle": "Sign in with your Jira account",
@@ -182,7 +181,6 @@
   "sidebarMyTickets": "Mine",
   "sidebarTeam": "Team",
   "sidebarTeammates": "Teammates",
-  "sidebarShowStatuses": "Show statuses",
   "sidebarProjects": "Projects",
 
   "cardAgePill": "{age} in {status}",
@@ -190,19 +188,6 @@
     "placeholders": {
       "age": { "type": "String" },
       "status": { "type": "String" }
-    }
-  },
-  "cardProjectOnly": "{project}",
-  "@cardProjectOnly": {
-    "placeholders": {
-      "project": { "type": "String" }
-    }
-  },
-  "cardProjectWithType": "{project} · {type}",
-  "@cardProjectWithType": {
-    "placeholders": {
-      "project": { "type": "String" },
-      "type": { "type": "String" }
     }
   },
   "cardAttentionFrom": "From {sender}, {ago}",
@@ -261,10 +246,6 @@
   "updateDismissTooltip": "Dismiss this version",
 
   "mainNeedsYou": "Needs you",
-  "mainNeedsYouCount": "Needs you · {count}",
-  "@mainNeedsYouCount": {
-    "placeholders": { "count": { "type": "int" } }
-  },
   "needsYouComments": "New comments",
   "needsYouPullRequests": "Pull requests",
   "needsYouEstimates": "Sent to you",
@@ -300,12 +281,6 @@
   "settingsNotificationsHint": "Only when it is your turn, and while the app is open",
   "mainTickets": "Tickets",
   "mainPullRequests": "Pull requests",
-  "mainPullRequestsCount": "Pull requests · {count}",
-  "@mainPullRequestsCount": {
-    "placeholders": {
-      "count": { "type": "int" }
-    }
-  },
   "sidebarCreated": "Created",
   "prSectionReview": "Waiting for your review",
   "prSectionMineAction": "Yours — needs you",
@@ -444,5 +419,22 @@
       "ticket": { "type": "String" },
       "reason": { "type": "String" }
     }
-  }
+  },
+  "sidebarSearch": "Search",
+  "sidebarSearchClear": "Clear search",
+  "sidebarStatuses": "Statuses",
+  "sidebarOpen": "Show sidebar",
+  "boardSyncNow": "Sync now",
+  "boardShowMore": "Show {count} more",
+  "@boardShowMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchNothing": "Nothing matches your search.",
+  "settingsDensity": "List rows",
+  "settingsDensityCompact": "Compact",
+  "settingsDensityComfortable": "Comfortable"
 }

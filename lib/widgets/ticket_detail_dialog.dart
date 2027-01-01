@@ -4,7 +4,7 @@ import 'package:triage/l10n/gen/app_localizations.dart';
 import 'package:triage/models/ticket.dart';
 import 'package:triage/state/app_state.dart';
 import 'package:triage/theme/app_theme.dart';
-import 'package:triage/widgets/status_menu.dart';
+import 'package:triage/widgets/status_pill.dart';
 import 'package:triage/widgets/ui/ui.dart';
 
 class TicketDetailDialog extends StatelessWidget {
@@ -52,7 +52,7 @@ class TicketDetailDialog extends StatelessWidget {
                           style:
                               TextStyle(fontSize: 11, color: AppColors.text2)),
                       const Spacer(),
-                      StatusMenu(ticket: t),
+                      StatusPill(ticket: t),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -103,7 +103,7 @@ class TicketDetailDialog extends StatelessWidget {
                         runSpacing: 6,
                         children: [
                           for (final pr in pullRequests)
-                            StatusPill(
+                            TagPill(
                                 label: pr.id,
                                 color: DeskTheme.of(context).review,
                                 onTap: () => app.openPullRequest(pr)),

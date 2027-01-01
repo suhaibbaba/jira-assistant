@@ -265,12 +265,6 @@ abstract class AppLocalizations {
   /// **'No tickets match your current filters.'**
   String get boardNoTicketsMatch;
 
-  /// No description provided for @boardDragToReorder.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag to reorder'**
-  String get boardDragToReorder;
-
   /// No description provided for @statusNeedsAttention.
   ///
   /// In en, this message translates to:
@@ -721,12 +715,6 @@ abstract class AppLocalizations {
   /// **'Teammates'**
   String get sidebarTeammates;
 
-  /// No description provided for @sidebarShowStatuses.
-  ///
-  /// In en, this message translates to:
-  /// **'Show statuses'**
-  String get sidebarShowStatuses;
-
   /// No description provided for @sidebarProjects.
   ///
   /// In en, this message translates to:
@@ -738,18 +726,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{age} in {status}'**
   String cardAgePill(String age, String status);
-
-  /// No description provided for @cardProjectOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'{project}'**
-  String cardProjectOnly(String project);
-
-  /// No description provided for @cardProjectWithType.
-  ///
-  /// In en, this message translates to:
-  /// **'{project} · {type}'**
-  String cardProjectWithType(String project, String type);
 
   /// No description provided for @cardAttentionFrom.
   ///
@@ -853,12 +829,6 @@ abstract class AppLocalizations {
   /// **'Needs you'**
   String get mainNeedsYou;
 
-  /// No description provided for @mainNeedsYouCount.
-  ///
-  /// In en, this message translates to:
-  /// **'Needs you · {count}'**
-  String mainNeedsYouCount(int count);
-
   /// No description provided for @needsYouComments.
   ///
   /// In en, this message translates to:
@@ -936,12 +906,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pull requests'**
   String get mainPullRequests;
-
-  /// No description provided for @mainPullRequestsCount.
-  ///
-  /// In en, this message translates to:
-  /// **'Pull requests · {count}'**
-  String mainPullRequestsCount(int count);
 
   /// No description provided for @sidebarCreated.
   ///
@@ -1332,6 +1296,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not move {ticket}: {reason}'**
   String statusChangeFailed(String ticket, String reason);
+
+  /// No description provided for @sidebarSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get sidebarSearch;
+
+  /// No description provided for @sidebarSearchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get sidebarSearchClear;
+
+  /// No description provided for @sidebarStatuses.
+  ///
+  /// In en, this message translates to:
+  /// **'Statuses'**
+  String get sidebarStatuses;
+
+  /// No description provided for @sidebarOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Show sidebar'**
+  String get sidebarOpen;
+
+  /// No description provided for @boardSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get boardSyncNow;
+
+  /// No description provided for @boardShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count} more'**
+  String boardShowMore(int count);
+
+  /// No description provided for @searchNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches your search.'**
+  String get searchNothing;
+
+  /// No description provided for @settingsDensity.
+  ///
+  /// In en, this message translates to:
+  /// **'List rows'**
+  String get settingsDensity;
+
+  /// No description provided for @settingsDensityCompact.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact'**
+  String get settingsDensityCompact;
+
+  /// No description provided for @settingsDensityComfortable.
+  ///
+  /// In en, this message translates to:
+  /// **'Comfortable'**
+  String get settingsDensityComfortable;
 }
 
 class _AppLocalizationsDelegate

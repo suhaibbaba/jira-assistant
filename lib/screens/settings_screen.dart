@@ -93,6 +93,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
                 _themes.indexOf(s.themeMode),
                 (i) => app.setThemeMode(_themes[i])),
+            _segRow(
+                l10n.settingsDensity,
+                [l10n.settingsDensityCompact, l10n.settingsDensityComfortable],
+                s.density.index,
+                (i) => app.setDensity(RowDensity.values[i])),
           ]),
           _label(l10n.settingsSectionAging),
           _block(children: [

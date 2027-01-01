@@ -60,7 +60,7 @@ class _TimeScreenState extends State<TimeScreen> {
           TextButton.icon(
             onPressed: () => _exportSummary(context, app),
             icon: const Icon(Icons.ios_share, size: 16),
-            style: TextButton.styleFrom(foregroundColor: AppColors.onHeader),
+            style: TextButton.styleFrom(foregroundColor: AppColors.accent),
             label: Text(l10n.timeExport, style: const TextStyle(fontSize: 12)),
           ),
         ],

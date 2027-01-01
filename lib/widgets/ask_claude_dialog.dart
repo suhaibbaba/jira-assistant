@@ -148,7 +148,7 @@ class _AskClaudeDialogState extends State<AskClaudeDialog> {
                   runSpacing: 6,
                   children: [
                     for (final r in repos)
-                      StatusPill(
+                      TagPill(
                           label: r,
                           color: AppColors.accent,
                           onTap: () => setState(() => _target.text = r)),

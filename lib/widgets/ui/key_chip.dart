@@ -12,7 +12,7 @@ class KeyChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = DeskTheme.of(context);
-    final radius = BorderRadius.circular(t.pillHeight / 2);
+    final radius = t.roundRadius;
     return Semantics(
       link: true,
       child: DeskPressable(
@@ -28,12 +28,12 @@ class KeyChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(label,
-                  style: t.pill.copyWith(
+                  style: t.small.copyWith(
                       color: hovered ? t.accentHover : t.accent,
                       decoration: hovered ? TextDecoration.underline : null,
                       decorationColor: t.accentHover)),
               const SizedBox(width: 4),
-              Icon(Icons.open_in_new, size: 12, color: t.accent),
+              Icon(Icons.open_in_new, size: t.chevron, color: t.accent),
             ],
           ),
         ),

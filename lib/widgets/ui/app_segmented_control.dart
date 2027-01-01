@@ -20,16 +20,16 @@ class AppSegmentedControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = DeskTheme.of(context);
-    final radius = BorderRadius.circular(t.controlHeight / 2);
+    final radius = t.roundRadius;
     final last = options.length - 1;
     final control = Container(
-      height: t.controlHeight,
-      decoration: BoxDecoration(color: t.segmentTrack, borderRadius: radius),
+      height: t.segmentHeight + t.controlInset * 2,
+      decoration: BoxDecoration(color: t.controlFill, borderRadius: radius),
       child: Stack(
         children: [
           Positioned.fill(
             child: Padding(
-              padding: const EdgeInsets.all(2),
+              padding: EdgeInsets.all(t.controlInset),
               child: AnimatedAlign(
                 duration: DeskTheme.motion(context),
                 curve: Curves.easeOut,
@@ -50,7 +50,7 @@ class AppSegmentedControl extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
+            padding: EdgeInsets.all(t.controlInset),
             child: Row(
               children: [
                 for (final (i, label) in options.indexed)
@@ -76,14 +76,14 @@ class AppSegmentedControl extends StatelessWidget {
         },
         borderRadius: radius,
         builder: (context, hovered) => Container(
-          height: t.controlHeight,
+          height: t.segmentHeight,
           alignment: Alignment.center,
           padding: EdgeInsets.symmetric(horizontal: expanded ? 4 : 12),
           child: Text(label,
               maxLines: 1,
               softWrap: false,
               overflow: TextOverflow.ellipsis,
-              style: t.button.copyWith(
+              style: t.small.copyWith(
                   color: on || hovered ? t.textPrimary : t.textSecondary)),
         ),
       ),
